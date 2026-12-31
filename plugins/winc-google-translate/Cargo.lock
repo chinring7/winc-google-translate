@@ -1191,7 +1191,7 @@ dependencies = [
 
 [[package]]
 name = "winc-winc-google-translate"
-version = "1.0.5"
+version = "1.0.6"
 dependencies = [
  "httpdate",
  "reqwest",

@@ -5,7 +5,7 @@
   "license": "MIT",
   "id": "chinring7.winc-google-translate",
   "name": "%plugin.name%",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "winc": ">=0.4.0",
   "categories": ["tools"],
   "permissions": [
@@ -28,32 +28,32 @@
     "documents": ["*"],
     "binaries": {
       "macos-arm64": {
-        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.0.5/chinring7.winc-google-translate-1.0.5-macos-arm64.zip",
-        "sha256": "f9146d535e2e3f51a1e0488d985a2b025ec59e8d1a66fa7a6c0ed8e2594dec69",
-        "size": 2131036
+        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.0.6/chinring7.winc-google-translate-1.0.6-macos-arm64.zip",
+        "sha256": "fdae1c3c2b52a16dc58d7cce2b72c6ba8f8677d03f61bc69d23ab70cf2963a04",
+        "size": 2131057
       },
       "macos-x64": {
-        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.0.5/chinring7.winc-google-translate-1.0.5-macos-x64.zip",
+        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.0.6/chinring7.winc-google-translate-1.0.6-macos-x64.zip",
         "sha256": "c933c9427b7a11ce92c55267477805bbb511a799dc2f75946d16958fa19913bf",
         "size": 1875848
       },
       "linux-arm64": {
-        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.0.5/chinring7.winc-google-translate-1.0.5-linux-arm64.zip",
+        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.0.6/chinring7.winc-google-translate-1.0.6-linux-arm64.zip",
         "sha256": "f531a20dc84cb5daeb9e231559db3daf2edfaeabbcdcca6f4ea20590ab3cd76a",
         "size": 1975993
       },
       "linux-x64": {
-        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.0.5/chinring7.winc-google-translate-1.0.5-linux-x64.zip",
+        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.0.6/chinring7.winc-google-translate-1.0.6-linux-x64.zip",
         "sha256": "8494df7320331b2f9285a14d99eb13fb6b7578da1a2dcacc03c1ceae70cfde89",
         "size": 1980037
       },
       "windows-arm64": {
-        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.0.5/chinring7.winc-google-translate-1.0.5-windows-arm64.zip",
+        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.0.6/chinring7.winc-google-translate-1.0.6-windows-arm64.zip",
         "sha256": "1e0791c2db481fbe64d43291664ad60ada2df035ee414acf67d42e44ce50bb51",
         "size": 1601419
       },
       "windows-x64": {
-        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.0.5/chinring7.winc-google-translate-1.0.5-windows-x64.zip",
+        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.0.6/chinring7.winc-google-translate-1.0.6-windows-x64.zip",
         "sha256": "5492ccc841fa21f8ba0bd0ae56ef4bb742a26605ff1f3469b1a539055fd1963b",
         "size": 1658631
       }
