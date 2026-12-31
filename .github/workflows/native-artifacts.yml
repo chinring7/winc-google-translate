@@ -1,0 +1,101 @@
+name: Native build artifacts
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.key }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: aarch64-apple-darwin
+            key: macos-arm64
+            extension: ""
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+            key: macos-x64
+            extension: ""
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            key: linux-arm64
+            extension: ""
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            key: linux-x64
+            extension: ""
+          - os: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            key: windows-arm64.exe
+            extension: .exe
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            key: windows-x64.exe
+            extension: .exe
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Build
+        run: cargo build --manifest-path plugins/winc-google-translate/Cargo.toml --release --locked --target ${{ matrix.target }}
+      - name: Stage executable and checksum
+        shell: bash
+        env:
+          FILE: ${{ matrix.key }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp "plugins/winc-google-translate/target/${{ matrix.target }}/release/winc-winc-google-translate${{ matrix.extension }}" "dist/$FILE"
+          cd dist
+          if command -v sha256sum >/dev/null; then
+            sha256sum "$FILE" > "$FILE.sha256"
+          else
+            shasum -a 256 "$FILE" > "$FILE.sha256"
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.key }}
+          path: dist/${{ matrix.key }}
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.key }}.sha256
+          path: dist/${{ matrix.key }}.sha256
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+
+  release-targets:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+          path: dist
+      - name: Verify all six executable checksums
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          for file in macos-arm64 macos-x64 linux-arm64 linux-x64 windows-arm64.exe windows-x64.exe; do
+            test -s "$file"
+            sha256sum --check "$file.sha256"
+          done
+      - name: Collect release inputs
+        uses: actions/upload-artifact@v7
+        with:
+          name: winc-google-translate-release-targets
+          path: |
+            dist/*
+            !dist/*.sha256
+          if-no-files-found: error
+          overwrite: true
