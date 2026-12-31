@@ -3,4 +3,16 @@ pub mod google;
 pub mod lookup;
 pub mod translate;
 
-pub type Result<T> = std::result::Result<T, &'static str>;
+#[derive(Debug, PartialEq, Eq)]
+pub enum Error {
+    Key(&'static str),
+    HttpStatus(u16),
+}
+
+impl From<&'static str> for Error {
+    fn from(key: &'static str) -> Self {
+        Self::Key(key)
+    }
+}
+
+pub type Result<T> = std::result::Result<T, Error>;

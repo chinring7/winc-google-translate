@@ -30,7 +30,7 @@ pub fn translate(
         }
     }
     if result.text.trim().is_empty() {
-        return Err("error.empty");
+        return Err("error.empty".into());
     }
     Ok(result)
 }

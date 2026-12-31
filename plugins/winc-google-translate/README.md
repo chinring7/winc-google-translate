@@ -28,15 +28,17 @@ Open **Translation Settings** in the status bar.
 | Source language | Automatic | Detect the selected text language or choose one. |
 | First target language | Simplified Chinese (`zh-CN`) | Language used for the first request. |
 | Second target language | English (`en`) | Retry when the first result is empty or matches the input after whitespace is removed. Set both target languages to the same value to skip the retry. |
+| Google Translate domain | `https://translate.google.com` | HTTPS host used by the Google Translate web interface. |
 | HTTP proxy | Empty | An HTTPS proxy URL. When empty, reqwest uses environment and system proxy settings. |
 
 ## Limits and network use
 
 - A selection must contain non-whitespace text and be no larger than 16 MiB.
-- Each request times out after 15 seconds. Responses larger than 8 MiB are rejected.
-- On HTTP 429, all four commands pause requests for the duration specified by `Retry-After`, or 60 seconds by default. The modification time of the empty `.winc-bin/.retry-after` file records when the cooldown ends.
+- Each request times out after 10 seconds. Responses larger than 8 MiB are rejected.
 - Word lookup accepts up to 16 distinct words.
-- A translation command sends the selected text and language codes over HTTPS to `https://translate.google.com/translate_a/single`.
+- Translation first loads the configured Google Translate homepage, then sends the selected text and language codes over HTTPS to its `/_/TranslateWebserverUi/data/batchexecute` endpoint.
+- Supported domain hosts are `translate.google.com`, `translate.google.cn`, `translate.google.co.jp`, `translate.google.co.kr`, `translate.google.co.uk`, `translate.google.ca`, `translate.google.de`, `translate.google.fr`, `translate.google.it`, `translate.google.es`, `translate.google.ru`, `translate.google.com.au`, `translate.google.com.hk`, `translate.google.com.tw`, `translate.google.com.sg`, `translate.google.com.br` and `translate.google.co.in`.
+- When Google returns an unsuccessful HTTP response, the command displays its status code, including HTTP 429.
 - The plugin does not read or write workspace files. Winc provides the selected text through standard input.
 
 ## Development

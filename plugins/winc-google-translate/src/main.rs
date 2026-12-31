@@ -7,13 +7,13 @@ use serde_json::Value;
 
 use winc_google_translate::config::Config;
 use winc_google_translate::google::Google;
-use winc_google_translate::{Result, lookup, translate};
+use winc_google_translate::{Error, Result, lookup, translate};
 
 const MAX_SELECTION: usize = 16 * 1024 * 1024;
 
 fn run(mode: &str) -> Result<String> {
     if !matches!(mode, "translate" | "lookup") {
-        return Err("error.config");
+        return Err("error.config".into());
     }
     let config = Config::read()?;
     let mut selection = String::new();
@@ -22,10 +22,10 @@ fn run(mode: &str) -> Result<String> {
         .read_to_string(&mut selection)
         .map_err(|_| "error.selection")?;
     if selection.trim().is_empty() || selection.len() > MAX_SELECTION {
-        return Err("error.selection");
+        return Err("error.selection".into());
     }
 
-    let google = Google::connect(&config.proxy)?;
+    let google = Google::connect(&config.server_domain, &config.proxy)?;
     let request = |text: &str, target: &str| google.request(text, &config.source, target);
     if mode == "lookup" {
         lookup::lookup(&selection, &config, request)
@@ -34,7 +34,7 @@ fn run(mode: &str) -> Result<String> {
     }
 }
 
-fn message(key: &str, chinese: bool) -> String {
+fn localized(key: &str, chinese: bool) -> String {
     let locale = if chinese {
         include_str!("../locales/zh-CN.json")
     } else {
@@ -44,6 +44,15 @@ fn message(key: &str, chinese: bool) -> String {
     messages[key].as_str().unwrap_or(key).to_owned()
 }
 
+fn message(error: &Error, chinese: bool) -> String {
+    match error {
+        Error::Key(key) => localized(key, chinese),
+        Error::HttpStatus(status) => {
+            localized("error.http", chinese).replace("{status}", &status.to_string())
+        }
+    }
+}
+
 fn main() -> ExitCode {
     let mut args = std::env::args().skip(1);
     let Some(mode) = args.next() else {
@@ -51,19 +60,17 @@ fn main() -> ExitCode {
     };
     // The popup card is plain text, so the header is a line of the output.
     let header = args.next().as_deref() == Some("header");
-    match run(&mode) {
-        Ok(text) => {
-            if header {
-                print!("{}\n\n{text}", message("plugin.name", false));
-            } else {
-                print!("{text}");
-            }
-            ExitCode::SUCCESS
+    let text = match run(&mode) {
+        Ok(text) => text,
+        // Only popup commands can safely display an error as their result.
+        Err(error) if header => {
+            format!("{}\n{}", message(&error, false), message(&error, true))
         }
-        Err(key) => {
-            // Background commands do not receive the Winc interface locale.
-            eprintln!("{}\n{}", message(key, false), message(key, true));
-            ExitCode::FAILURE
-        }
+        Err(_) => return ExitCode::FAILURE,
+    };
+    if header {
+        print!("{}\n\n", localized("plugin.name", false));
     }
+    print!("{text}");
+    ExitCode::SUCCESS
 }

@@ -1,77 +1,27 @@
-//! Google Translate requests through the `translate_a/single` endpoint.
+//! Google Translate requests through its web translation RPC.
 
-use std::fs::{self, File};
-use std::io::{self, Read};
-use std::path::PathBuf;
-use std::time::{Duration, SystemTime};
+use std::io::Read;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::Duration;
 
 use reqwest::blocking::{Client, Response};
-use reqwest::header::RETRY_AFTER;
-use reqwest::redirect::Policy;
-use reqwest::{Proxy, StatusCode};
-use serde_json::Value;
+use reqwest::header::CONTENT_TYPE;
+use reqwest::redirect::{Attempt, Policy};
+use reqwest::{Proxy, Url};
+use serde_json::{Value, json};
 
-use crate::Result;
+use crate::config::is_supported_server_host;
 use crate::translate::Translation;
+use crate::{Error, Result};
 
-const SERVER: &str = "https://translate.google.com/translate_a/single";
 const MAX_RESPONSE: u64 = 8 * 1024 * 1024;
-const DEFAULT_COOLDOWN: Duration = Duration::from_secs(60);
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
+
+static NEXT_REQUEST_ID: AtomicU32 = AtomicU32::new(0);
 
 pub struct Google {
     client: Client,
-}
-
-/// Retry-After is either a delay in seconds or an absolute HTTP date.
-pub fn retry_delay(value: &str, now: SystemTime) -> Duration {
-    let value = value.trim();
-    if let Ok(seconds) = value.parse::<u64>() {
-        let delay = Duration::from_secs(seconds);
-        if now.checked_add(delay).is_some() {
-            return delay;
-        }
-    }
-    httpdate::parse_http_date(value)
-        .ok()
-        .and_then(|date| date.duration_since(now).ok())
-        .unwrap_or(DEFAULT_COOLDOWN)
-}
-
-// Commands run in separate processes. Only the empty marker's timestamp is shared.
-fn cooldown_path() -> Option<PathBuf> {
-    let exe = std::env::current_exe().ok()?;
-    let folder = exe.parent()?;
-    folder
-        .ends_with(".winc-bin")
-        .then(|| folder.join(".retry-after"))
-}
-
-fn save_cooldown(until: SystemTime) -> io::Result<()> {
-    let Some(path) = cooldown_path() else {
-        return Ok(());
-    };
-    if let Ok(meta) = path.symlink_metadata()
-        && !meta.is_file()
-    {
-        return Ok(());
-    }
-    let marker = File::options()
-        .read(true)
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .open(path)?;
-    marker.lock()?;
-    if marker.metadata()?.modified()? < until {
-        marker.set_modified(until)?;
-    }
-    Ok(())
-}
-
-fn rate_limited(delay: Duration) -> &'static str {
-    let seconds = delay.as_secs() + u64::from(delay.subsec_nanos() > 0);
-    eprintln!("Retry-After: {seconds}");
-    "error.rateLimited"
+    server_domain: Url,
 }
 
 fn successful(response: reqwest::Result<Response>) -> Result<Response> {
@@ -83,19 +33,7 @@ fn successful(response: reqwest::Result<Response>) -> Result<Response> {
         }
     })?;
     if !response.status().is_success() {
-        eprintln!("HTTP {}", response.status());
-        if response.status() == StatusCode::TOO_MANY_REQUESTS {
-            let now = SystemTime::now();
-            let delay = response
-                .headers()
-                .get(RETRY_AFTER)
-                .and_then(|value| value.to_str().ok())
-                .map_or(DEFAULT_COOLDOWN, |value| retry_delay(value, now));
-            // A read-only installation can still report the server's delay.
-            let _ = save_cooldown(now + delay);
-            return Err(rate_limited(delay));
-        }
-        return Err("error.http");
+        return Err(Error::HttpStatus(response.status().as_u16()));
     }
     Ok(response)
 }
@@ -107,7 +45,7 @@ fn read_body(response: reqwest::Result<Response>) -> Result<String> {
         .read_to_string(&mut body)
         .map_err(|_| "error.network")?;
     if body.len() as u64 > MAX_RESPONSE {
-        return Err("error.response");
+        return Err(Error::Key("error.response"));
     }
     Ok(body)
 }
@@ -117,61 +55,137 @@ pub fn https_proxy(proxy: &str) -> Result<Option<Proxy>> {
     if proxy.is_empty() {
         return Ok(None);
     }
-    Proxy::https(proxy).map(Some).map_err(|_| "error.proxy")
+    Proxy::https(proxy)
+        .map(Some)
+        .map_err(|_| Error::Key("error.proxy"))
 }
 
 impl Google {
-    pub fn connect(proxy: &str) -> Result<Self> {
+    pub fn connect(server_domain: &str, proxy: &str) -> Result<Self> {
         let mut builder = Client::builder()
-            .user_agent(concat!("winc-google-translate/", env!("CARGO_PKG_VERSION")))
-            .timeout(Duration::from_secs(15))
-            .redirect(Policy::none());
+            .timeout(REQUEST_TIMEOUT)
+            .redirect(Policy::custom(|attempt: Attempt<'_>| {
+                if attempt.previous().len() >= 10 {
+                    return attempt.error("too many redirects");
+                }
+                if attempt.url().scheme() == "https"
+                    && attempt
+                        .url()
+                        .host_str()
+                        .is_some_and(is_supported_server_host)
+                {
+                    attempt.follow()
+                } else {
+                    attempt.stop()
+                }
+            }));
         if let Some(proxy) = https_proxy(proxy)? {
             builder = builder.proxy(proxy);
         }
         let client = builder.build().map_err(|_| "error.network")?;
-        Ok(Self { client })
+        let server_domain =
+            Url::parse(server_domain).map_err(|_| Error::Key("error.serverDomain"))?;
+        Ok(Self {
+            client,
+            server_domain,
+        })
     }
 
     pub fn request(&self, text: &str, source: &str, target: &str) -> Result<Translation> {
-        if let Some(path) = cooldown_path()
-            && let Ok(meta) = fs::symlink_metadata(path)
-            && meta.is_file()
-            && let Ok(until) = meta.modified()
-            && let Ok(delay) = until.duration_since(SystemTime::now())
-        {
-            return Err(rate_limited(delay));
+        let homepage = read_body(self.client.get(self.server_domain.as_str()).send())?;
+        let session_id = extract_page_value(&homepage, "FdrFJe").ok_or("error.response")?;
+        let build_label = extract_page_value(&homepage, "cfb2h").ok_or("error.response")?;
+        let at = extract_page_value(&homepage, "SNlM0e");
+        let endpoint = self
+            .server_domain
+            .join("/_/TranslateWebserverUi/data/batchexecute")
+            .map_err(|_| Error::Key("error.serverDomain"))?;
+        let request_id = request_id()?;
+        let input = json!([[text, source, target, true], [null]]).to_string();
+        let request = json!([[["MkEWBc", input, null, "generic"]]]).to_string();
+        let mut form = vec![("f.req", request.as_str())];
+        if let Some(at) = at.as_deref() {
+            form.push(("at", at));
         }
-        // A long selection overflows the query string, so the text goes in the body.
         let response = self
             .client
-            .post(SERVER)
+            .post(endpoint)
             .query(&[
-                ("client", "gtx"),
-                ("sl", source),
-                ("tl", target),
-                ("dt", "t"),
-                ("dt", "rm"),
+                ("rpcids", "MkEWBc"),
+                ("source-path", "/"),
+                ("f.sid", session_id.as_str()),
+                ("bl", build_label.as_str()),
+                ("hl", "en-US"),
+                ("soc-app", "1"),
+                ("soc-platform", "1"),
+                ("soc-device", "1"),
+                ("_reqid", request_id.as_str()),
+                ("rt", "c"),
             ])
-            .form(&[("q", text)])
+            .form(&form)
+            .header(
+                CONTENT_TYPE,
+                "application/x-www-form-urlencoded;charset=UTF-8",
+            )
             .send();
-        parse(&read_body(response)?).ok_or("error.response")
+        parse(&read_body(response)?).ok_or(Error::Key("error.response"))
     }
 }
 
-/// The endpoint answers with `[segments, dictionary, detected language, …]`. A
-/// segment holds translated text in `0`. The romanization segment holds no text
-/// and keeps the pronunciation of the source text in `3`.
+fn request_id() -> Result<String> {
+    let timestamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|_| Error::Key("error.network"))?
+        .subsec_millis();
+    let sequence = NEXT_REQUEST_ID.fetch_add(1, Ordering::Relaxed);
+    Ok((1000 + (timestamp.wrapping_add(sequence) % 9000)).to_string())
+}
+
+fn extract_page_value(body: &str, key: &str) -> Option<String> {
+    let marker = format!("\"{key}\":\"");
+    let value = body.split_once(&marker)?.1;
+    Some(value.split_once('"')?.0.to_owned())
+}
+
+/// Parses the XSSI-prefixed response frames used by Google's web RPC.
 pub fn parse(body: &str) -> Option<Translation> {
-    let data: Value = serde_json::from_str(body).ok()?;
-    let mut text = String::new();
-    let mut phonetic = None;
-    for segment in data[0].as_array()? {
-        if let Some(part) = segment[0].as_str() {
-            text.push_str(part);
-        } else if phonetic.is_none() {
-            phonetic = segment[3].as_str().map(str::to_owned);
+    let body = body.strip_prefix(")]}'")?;
+    let body = body.trim_start_matches(['\r', '\n']).trim();
+    if let Ok(frame) = serde_json::from_str::<Value>(body)
+        && let Some(translation) = parse_frame(&frame)
+    {
+        return Some(translation);
+    }
+
+    for line in body.lines().map(str::trim) {
+        if !line.starts_with('[') {
+            continue;
+        }
+        if let Ok(frame) = serde_json::from_str::<Value>(line)
+            && let Some(translation) = parse_frame(&frame)
+        {
+            return Some(translation);
         }
     }
+    None
+}
+
+fn parse_frame(frame: &Value) -> Option<Translation> {
+    let payload = frame.as_array()?.iter().find_map(|entry| {
+        (entry[0].as_str() == Some("wrb.fr") && entry[1].as_str() == Some("MkEWBc"))
+            .then(|| entry[2].as_str())
+            .flatten()
+    })?;
+    let data: Value = serde_json::from_str(payload).ok()?;
+    let result = &data[1][0][0];
+    let text = match result[5].as_array() {
+        Some(segments) => segments
+            .iter()
+            .filter_map(|segment| segment[0].as_str())
+            .collect::<Vec<_>>()
+            .join(" "),
+        None => result[0].as_str()?.to_owned(),
+    };
+    let phonetic = result[1].as_str().map(str::to_owned);
     Some(Translation { text, phonetic })
 }

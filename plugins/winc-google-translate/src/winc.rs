@@ -2,8 +2,7 @@
 //!
 //! Winc starts this program the first time the plugin is needed and talks to it with JSON-RPC
 //! 2.0 over standard input and output. Every message is a Content-Length header, a blank line
-//! and a JSON body, the same framing as the Language Server Protocol. Text written to standard
-//! error appears in the plugin's output log ("Show Output" in the command palette).
+//! and a JSON body, the same framing as the Language Server Protocol.
 
 use std::io::{self, BufRead, Write};
 

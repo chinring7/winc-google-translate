@@ -59,16 +59,16 @@ pub fn lookup(
 ) -> Result<String> {
     let words = words(selection);
     if words.is_empty() {
-        return Err("error.selection");
+        return Err("error.selection".into());
     }
     if words.len() > MAX_WORDS {
-        return Err("error.words");
+        return Err("error.words".into());
     }
     let mut lines = Vec::new();
     for word in words {
         let translation = translate::translate(&word, config, &mut request)?;
         let mut line = format!("{word}: {}", translation.text);
-        if let Some(phonetic) = pronunciation(&word, translation.phonetic, config, &mut request) {
+        if let Some(phonetic) = pronunciation(&word, translation.phonetic, config, &mut request)? {
             line.push_str(&format!(" /{phonetic}/"));
         }
         lines.push(line);
@@ -84,17 +84,15 @@ fn pronunciation(
     phonetic: Option<String>,
     config: &Config,
     request: &mut impl FnMut(&str, &str) -> Result<Translation>,
-) -> Option<String> {
+) -> Result<Option<String>> {
     let lowercase = word.to_lowercase();
     let phonetic = match phonetic {
         Some(phonetic) => Some(phonetic),
-        None if lowercase != word => request(&lowercase, &config.first)
-            .ok()
-            .and_then(|result| result.phonetic),
+        None if lowercase != word => request(&lowercase, &config.first)?.phonetic,
         None => None,
     };
     // Google answers with the word itself when it has no pronunciation.
-    phonetic.filter(|value| {
+    Ok(phonetic.filter(|value| {
         !translate::same_text(value, word) && !translate::same_text(value, &lowercase)
-    })
+    }))
 }

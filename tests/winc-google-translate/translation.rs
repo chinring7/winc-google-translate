@@ -1,14 +1,18 @@
-use std::time::{Duration, UNIX_EPOCH};
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::thread::JoinHandle;
 
 use serde_json::{Value, json};
 
-use winc_google_translate::config::Config;
+use winc_google_translate::Error;
+use winc_google_translate::config::{self, Config};
 use winc_google_translate::google;
 use winc_google_translate::lookup::{self, lookup as look_up};
 use winc_google_translate::translate::{self, Translation};
 
 fn config() -> Config {
     Config {
+        server_domain: "https://translate.google.com".into(),
         source: "auto".into(),
         first: "zh-CN".into(),
         second: "en".into(),
@@ -16,59 +20,258 @@ fn config() -> Config {
     }
 }
 
-fn response(segments: Value) -> String {
-    json!([segments, null, "en"]).to_string()
+fn rpc_response(data: Value) -> String {
+    let frame = json!([[
+        "wrb.fr",
+        "MkEWBc",
+        data.to_string(),
+        null,
+        null,
+        null,
+        "generic"
+    ]])
+    .to_string();
+    format!(")]}}'\n\n{}\n{frame}", frame.len())
 }
 
 #[test]
-fn joins_segments_and_reads_the_source_pronunciation() {
-    let body = response(json!([
-        ["信息", "message", null, null, 10],
-        [null, null, "Xìnxī", "ˈmesij"]
+fn parses_web_rpc_translation_segments_and_pronunciation() {
+    let body = rpc_response(json!([
+        null,
+        [[[
+            "message",
+            "ˈmesij",
+            null,
+            null,
+            null,
+            [["信", null], ["息", null]],
+        ]]]
     ]));
     let result = google::parse(&body).unwrap();
-    assert_eq!(result.text, "信息");
+    assert_eq!(result.text, "信 息");
     assert_eq!(result.phonetic.as_deref(), Some("ˈmesij"));
 }
 
 #[test]
-fn concatenates_segments_without_inserting_spaces() {
-    let body = response(json!([
-        ["你好世界。", "Hello world. ", null, null, 10],
-        ["你好吗？", "How are you?", null, null, 10]
-    ]));
-    assert_eq!(google::parse(&body).unwrap().text, "你好世界。你好吗？");
+fn parses_unframed_response_chunks_for_the_translation_rpc() {
+    let response = rpc_response(json!([null, [[["hello", null, null, null, null, null,]]]]));
+    let (prefix, response) = response.split_once("\n\n").unwrap();
+    let (_, frame) = response.split_once('\n').unwrap();
+    let unrelated = json!([["wrb.fr", "OtherRpc", "[]"]]);
+
+    assert_eq!(
+        google::parse(&format!("{prefix}\n{unrelated}\n{frame}"))
+            .unwrap()
+            .text,
+        "hello"
+    );
+}
+
+#[test]
+fn falls_back_to_the_source_text_when_no_segments_are_returned() {
+    let body = rpc_response(json!([null, [[["hello", null, null, null, null, null,]]]]));
+    assert_eq!(google::parse(&body).unwrap().text, "hello");
 }
 
 #[test]
 fn rejects_responses_without_segments() {
     assert!(google::parse("not json").is_none());
     assert!(google::parse("{}").is_none());
-    assert!(google::parse("[null]").is_none());
+    assert!(google::parse(")]}'\n\nnot-a-length\n[]").is_none());
 }
 
 #[test]
-fn respects_retry_after_seconds_and_http_dates() {
-    let now = UNIX_EPOCH + Duration::from_secs(784111747);
-    let delay = Duration::from_secs(30);
-    assert_eq!(google::retry_delay("30", now), delay);
+fn accepts_only_supported_https_google_domains() {
     assert_eq!(
-        google::retry_delay("Sun, 06 Nov 1994 08:49:37 GMT", now),
-        delay
+        config::normalize_server_domain("https://translate.google.com/").unwrap(),
+        "https://translate.google.com"
     );
-    for invalid in ["", "invalid", "18446744073709551615"] {
-        assert_eq!(google::retry_delay(invalid, now), Duration::from_secs(60));
+    for domain in [
+        "http://translate.google.com",
+        "https://translate.google.attacker.example",
+        "https://user@translate.google.com",
+        "https://translate.google.com/path",
+    ] {
+        assert_eq!(
+            config::normalize_server_domain(domain).unwrap_err(),
+            Error::Key("error.serverDomain")
+        );
+    }
+}
+
+struct MockResponse {
+    status: &'static str,
+    body: String,
+}
+
+struct MockRequest {
+    line: String,
+    headers: String,
+    body: String,
+}
+
+fn mock_server(responses: Vec<MockResponse>) -> (String, JoinHandle<Vec<MockRequest>>) {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    let server = std::thread::spawn(move || {
+        responses
+            .into_iter()
+            .map(|response| {
+                let (mut stream, _) = listener.accept().unwrap();
+                let request = read_request(&mut stream);
+                write!(
+                    stream,
+                    "HTTP/1.1 {}\r\nContent-Length: {}\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\n{}",
+                    response.status,
+                    response.body.len(),
+                    response.body
+                )
+                .unwrap();
+                request
+            })
+            .collect()
+    });
+    (format!("http://{address}"), server)
+}
+
+fn read_request(stream: &mut TcpStream) -> MockRequest {
+    let mut reader = BufReader::new(stream.try_clone().unwrap());
+    let mut line = String::new();
+    reader.read_line(&mut line).unwrap();
+    let mut headers = String::new();
+    let mut content_length = 0;
+    loop {
+        let mut header = String::new();
+        reader.read_line(&mut header).unwrap();
+        if header == "\r\n" || header.is_empty() {
+            break;
+        }
+        if let Some((name, value)) = header.split_once(':')
+            && name.eq_ignore_ascii_case("content-length")
+        {
+            content_length = value.trim().parse().unwrap();
+        }
+        headers.push_str(&header);
+    }
+    let mut body = vec![0; content_length];
+    reader.read_exact(&mut body).unwrap();
+    MockRequest {
+        line: line.trim().to_owned(),
+        headers,
+        body: String::from_utf8(body).unwrap(),
     }
 }
 
 #[test]
-fn rate_limited_translation_stops_before_the_second_language() {
+fn sends_homepage_get_before_batchexecute_post() {
+    let homepage =
+        r#"<script>{"FdrFJe":"session-id","cfb2h":"build-label","SNlM0e":"at-token"}</script>"#
+            .to_owned();
+    let rpc = rpc_response(json!([
+        null,
+        [[["hello world", "həˈlō", null, null, null, [["你好", null]],]]]
+    ]));
+    let (domain, server) = mock_server(vec![
+        MockResponse {
+            status: "200 OK",
+            body: homepage,
+        },
+        MockResponse {
+            status: "200 OK",
+            body: rpc,
+        },
+    ]);
+    let google = google::Google::connect(&domain, "").unwrap();
+    let result = google.request("hello world", "auto", "zh-CN").unwrap();
+    assert_eq!(result.text, "你好");
+    assert_eq!(result.phonetic.as_deref(), Some("həˈlō"));
+
+    let requests = server.join().unwrap();
+    assert_eq!(requests.len(), 2);
+    assert_eq!(requests[0].line, "GET / HTTP/1.1");
+    assert!(
+        requests[1]
+            .line
+            .starts_with("POST /_/TranslateWebserverUi/data/batchexecute?")
+    );
+    for parameter in [
+        "rpcids=MkEWBc",
+        "source-path=%2F",
+        "f.sid=session-id",
+        "bl=build-label",
+        "hl=en-US",
+        "soc-app=1",
+        "soc-platform=1",
+        "soc-device=1",
+        "rt=c",
+    ] {
+        assert!(requests[1].line.contains(parameter), "{parameter}");
+    }
+    assert!(
+        requests[1]
+            .headers
+            .to_ascii_lowercase()
+            .contains("application/x-www-form-urlencoded;charset=utf-8")
+    );
+    assert!(requests[1].body.starts_with("f.req=%5B%5B%5B%22MkEWBc%22"));
+    assert!(requests[1].body.contains("at=at-token"));
+    assert!(requests[1].body.contains("%5C%22auto%5C%22"));
+    assert!(requests[1].body.contains("%5C%22zh-CN%5C%22"));
+}
+
+#[test]
+fn sends_batch_request_when_homepage_omits_optional_at_token() {
+    let homepage = r#"<script>{"FdrFJe":"session-id","cfb2h":"build-label"}</script>"#.to_owned();
+    let rpc = rpc_response(json!([
+        null,
+        [[["hello", null, null, null, null, [["你好", null]],]]]
+    ]));
+    let (domain, server) = mock_server(vec![
+        MockResponse {
+            status: "200 OK",
+            body: homepage,
+        },
+        MockResponse {
+            status: "200 OK",
+            body: rpc,
+        },
+    ]);
+    let google = google::Google::connect(&domain, "").unwrap();
+
+    assert_eq!(
+        google.request("hello", "auto", "zh-CN").unwrap().text,
+        "你好"
+    );
+    let requests = server.join().unwrap();
+    assert_eq!(requests.len(), 2);
+    assert!(!requests[1].body.contains("at="));
+}
+
+#[test]
+fn returns_the_status_code_for_non_success_responses() {
+    for (response_status, status_code) in [
+        ("429 Too Many Requests", 429),
+        ("503 Service Unavailable", 503),
+    ] {
+        let (domain, server) = mock_server(vec![MockResponse {
+            status: response_status,
+            body: String::new(),
+        }]);
+        let google = google::Google::connect(&domain, "").unwrap();
+        let error = google.request("hello", "auto", "zh-CN").unwrap_err();
+        assert_eq!(error, Error::HttpStatus(status_code));
+        assert_eq!(server.join().unwrap().len(), 1);
+    }
+}
+
+#[test]
+fn propagates_http_status_without_retrying_the_second_language() {
     let mut requests = 0;
     let result = translate::translate("hello", &config(), |_, _| {
         requests += 1;
-        Err("error.rateLimited")
+        Err(Error::HttpStatus(429))
     });
-    assert_eq!(result.unwrap_err(), "error.rateLimited");
+    assert_eq!(result.unwrap_err(), Error::HttpStatus(429));
     assert_eq!(requests, 1);
 }
 
@@ -98,7 +301,7 @@ fn empty_results_cannot_erase_a_selection() {
             phonetic: None,
         })
     });
-    assert_eq!(result.unwrap_err(), "error.empty");
+    assert_eq!(result.unwrap_err(), Error::Key("error.empty"));
 }
 
 #[test]
@@ -139,5 +342,23 @@ fn refuses_selections_with_too_many_words() {
     ]
     .join("_");
     let result = look_up(&selection, &config(), |_, _| unreachable!());
-    assert_eq!(result.unwrap_err(), "error.words");
+    assert_eq!(result.unwrap_err(), Error::Key("error.words"));
+}
+
+#[test]
+fn lookup_propagates_http_status_from_pronunciation_request() {
+    let mut requests = Vec::new();
+    let result = look_up("HTTP_server", &config(), |text, _| {
+        requests.push(text.to_owned());
+        match text {
+            "HTTP" => Ok(Translation {
+                text: "超文本传输协议".into(),
+                phonetic: None,
+            }),
+            "http" => Err(Error::HttpStatus(429)),
+            _ => unreachable!(),
+        }
+    });
+    assert_eq!(result.unwrap_err(), Error::HttpStatus(429));
+    assert_eq!(requests, ["HTTP", "http"]);
 }

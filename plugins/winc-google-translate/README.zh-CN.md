@@ -28,15 +28,17 @@
 | 源语言 | 自动检测 | 自动检测选区语言，也可以手动指定。 |
 | 首选目标语言 | 简体中文（`zh-CN`） | 第一次请求使用的语言。 |
 | 第二目标语言 | 英语（`en`） | 首次结果为空，或去除空白后与原文相同，则使用此语言重试。将两个目标语言设为相同值可跳过重试。 |
+| Google 翻译域名 | `https://translate.google.com` | Google 翻译网页接口使用的 HTTPS 域名。 |
 | HTTP 代理 | 留空 | HTTPS 代理地址。留空时 reqwest 使用环境变量和系统代理设置。 |
 
 ## 限制与网络访问
 
 - 选区必须包含非空白文本，且不超过 16 MiB。
-- 单次请求超时为 15 秒。超过 8 MiB 的响应会被拒绝。
-- Google 返回 HTTP 429 时，四个命令按 `Retry-After` 共同暂停请求。服务端未指定时间时默认暂停 60 秒。插件用 `.winc-bin/.retry-after` 空文件的修改时间记录冷却截止时间。
+- 单次请求超时为 10 秒。超过 8 MiB 的响应会被拒绝。
 - 逐词查词最多处理 16 个不同单词。
-- 执行翻译命令时，插件会通过 HTTPS 向 `https://translate.google.com/translate_a/single` 发送选中文本和语言代码。
+- 翻译时先请求所配置的 Google 翻译首页，再通过 HTTPS 向 `/_/TranslateWebserverUi/data/batchexecute` 发送选中文本和语言代码。
+- 支持的域名为 `translate.google.com`、`translate.google.cn`、`translate.google.co.jp`、`translate.google.co.kr`、`translate.google.co.uk`、`translate.google.ca`、`translate.google.de`、`translate.google.fr`、`translate.google.it`、`translate.google.es`、`translate.google.ru`、`translate.google.com.au`、`translate.google.com.hk`、`translate.google.com.tw`、`translate.google.com.sg`、`translate.google.com.br` 和 `translate.google.co.in`。
+- Google 返回异常 HTTP 响应时，命令会显示状态码，包括 HTTP 429。
 - 插件不读取或写入工作区文件。Winc 通过标准输入提供选中文本。
 
 ## 开发
