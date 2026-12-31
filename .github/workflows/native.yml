@@ -136,12 +136,12 @@ jobs:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           set -euo pipefail
-          existing_assets="$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')"
+          existing_assets="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
           for archive in release-assets/*.zip; do
             name="${archive##*/}"
             if printf '%s\n' "$existing_assets" | grep -Fxq "$name"; then
               echo "Keeping existing release asset: $name"
             else
-              gh release upload "$RELEASE_TAG" "$archive"
+              gh release upload "$RELEASE_TAG" "$archive" --repo "$GITHUB_REPOSITORY"
             fi
           done
