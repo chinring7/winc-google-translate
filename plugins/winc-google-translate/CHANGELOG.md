@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.0.6
+
+**简体中文**
+
+- fix: 修复 1.0.5 发版失败, sha256 校验失败问题
+
+**English**
+
+- fix: Resolve the release and SHA-256 validation failures in version 1.0.5.
+
+## 1.0.5
+
+**简体中文**
+
+- fix: 改善 Google 翻译限流处理并升级至 1.0.4
+- ci: 自动发布多平台原生程序并校验完整性
+- init: 添加 Winc Google 翻译插件
+
+**English**
+
+- fix: Improve handling of Google Translate rate limits and bump the plugin version to 1.0.4.
+- ci: Automate the publication of native binaries for multiple platforms and verify their integrity.
+- init: Add the Winc Google Translate plugin.
+
 ## 1.0.4
 
 **简体中文**
