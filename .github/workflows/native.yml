@@ -2,6 +2,14 @@ name: Native programs
 
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - 'chinring7.winc-google-translate-v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -45,37 +53,79 @@ jobs:
           targets: ${{ matrix.target }}
       - name: Build
         run: cargo build --manifest-path plugins/winc-google-translate/Cargo.toml --release --locked --target ${{ matrix.target }}
-      - name: Stage target
+      - name: Stage executable and checksum
         shell: bash
+        env:
+          FILE: ${{ matrix.key }}
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp "plugins/winc-google-translate/target/${{ matrix.target }}/release/winc-winc-google-translate${{ matrix.extension }}" "dist/${{ matrix.key }}"
-      - uses: actions/upload-artifact@v4
+          cp "plugins/winc-google-translate/target/${{ matrix.target }}/release/winc-winc-google-translate${{ matrix.extension }}" "dist/$FILE"
+          cd dist
+          if command -v sha256sum >/dev/null; then
+            sha256sum "$FILE" > "$FILE.sha256"
+          else
+            shasum -a 256 "$FILE" > "$FILE.sha256"
+          fi
+      - uses: actions/upload-artifact@v7
         with:
-          name: native-${{ matrix.key }}
+          name: ${{ matrix.key }}
           path: dist/${{ matrix.key }}
+          archive: false
+          overwrite: true
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.key }}.sha256
+          path: dist/${{ matrix.key }}.sha256
+          archive: false
+          overwrite: true
           if-no-files-found: error
 
   release-targets:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
-          pattern: native-*
           merge-multiple: true
           path: dist
-      - name: Verify all platform files
+      - name: Verify all six executable checksums
+        working-directory: dist
         run: |
-          test -s dist/macos-arm64
-          test -s dist/macos-x64
-          test -s dist/linux-arm64
-          test -s dist/linux-x64
-          test -s dist/windows-arm64.exe
-          test -s dist/windows-x64.exe
-      - uses: actions/upload-artifact@v4
+          for file in macos-arm64 macos-x64 linux-arm64 linux-x64 windows-arm64.exe windows-x64.exe; do
+            test -s "$file"
+            sha256sum --check "$file.sha256"
+          done
+      - name: Collect the six inputs for wp release
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
         with:
           name: winc-google-translate-release-targets
-          path: dist/
+          path: |
+            dist/*
+            !dist/*.sha256
           if-no-files-found: error
+          overwrite: true
+      - uses: oras-project/setup-oras@v2
+      - name: Publish each platform to GitHub Packages
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="run-$GITHUB_RUN_ID"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            version="$GITHUB_REF_NAME"
+          fi
+          echo "$GH_TOKEN" | oras login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for checksum in *.sha256; do
+            file="${checksum%.sha256}"
+            oras push "ghcr.io/$GITHUB_REPOSITORY:$version-${file%.exe}" \
+              --annotation "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+              --annotation "org.opencontainers.image.revision=$GITHUB_SHA" \
+              "$file:application/octet-stream" "$checksum:text/plain"
+          done

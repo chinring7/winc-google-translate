@@ -5,11 +5,9 @@
   "license": "MIT",
   "id": "chinring7.winc-google-translate",
   "name": "%plugin.name%",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "winc": ">=0.4.0",
-  "categories": [
-    "tools"
-  ],
+  "categories": ["tools"],
   "permissions": [
     {
       "kind": "process",
@@ -26,14 +24,8 @@
       "linux": "${plugin:dir}/.winc-bin/winc-winc-google-translate",
       "windows": "${plugin:dir}/.winc-bin/winc-winc-google-translate.exe"
     },
-    "platforms": [
-      "macos",
-      "linux",
-      "windows"
-    ],
-    "documents": [
-      "*"
-    ]
+    "platforms": ["macos", "linux", "windows"],
+    "documents": ["*"]
   },
   "description": "%plugin.description%",
   "contributes": {
@@ -47,10 +39,7 @@
           "windows": "${plugin:dir}/.winc-bin/winc-winc-google-translate.exe"
         },
         "shell": false,
-        "args": [
-          "translate",
-          "header"
-        ],
+        "args": ["translate", "header"],
         "env": {
           "TRANSLATE_SOURCE": "${setting:fromLang}",
           "TRANSLATE_FIRST": "${setting:firstLanguage}",
@@ -70,9 +59,7 @@
           "windows": "${plugin:dir}/.winc-bin/winc-winc-google-translate.exe"
         },
         "shell": false,
-        "args": [
-          "translate"
-        ],
+        "args": ["translate"],
         "env": {
           "TRANSLATE_SOURCE": "${setting:fromLang}",
           "TRANSLATE_FIRST": "${setting:firstLanguage}",
@@ -92,9 +79,7 @@
           "windows": "${plugin:dir}/.winc-bin/winc-winc-google-translate.exe"
         },
         "shell": false,
-        "args": [
-          "translate"
-        ],
+        "args": ["translate"],
         "env": {
           "TRANSLATE_SOURCE": "${setting:fromLang}",
           "TRANSLATE_FIRST": "${setting:firstLanguage}",
@@ -114,10 +99,7 @@
           "windows": "${plugin:dir}/.winc-bin/winc-winc-google-translate.exe"
         },
         "shell": false,
-        "args": [
-          "lookup",
-          "header"
-        ],
+        "args": ["lookup", "header"],
         "env": {
           "TRANSLATE_SOURCE": "${setting:fromLang}",
           "TRANSLATE_FIRST": "${setting:firstLanguage}",
@@ -132,29 +114,21 @@
     "menus": [
       {
         "command": "translate",
-        "where": [
-          "selection"
-        ],
+        "where": ["selection"],
         "position": "start"
       },
       {
         "command": "lookup",
-        "where": [
-          "selection"
-        ],
+        "where": ["selection"],
         "position": "start"
       },
       {
         "command": "translate-copy",
-        "where": [
-          "selection"
-        ]
+        "where": ["selection"]
       },
       {
         "command": "translate-replace",
-        "where": [
-          "selection"
-        ]
+        "where": ["selection"]
       }
     ],
     "keybindings": [
@@ -881,12 +855,7 @@
       {
         "id": "languages",
         "title": "%settings.title%",
-        "fields": [
-          "fromLang",
-          "firstLanguage",
-          "secondLanguage",
-          "httpProxy"
-        ]
+        "fields": ["fromLang", "firstLanguage", "secondLanguage", "httpProxy"]
       }
     ],
     "buttons": [
