@@ -5,7 +5,7 @@
   "license": "MIT",
   "id": "chinring7.winc-google-translate",
   "name": "%plugin.name%",
-  "version": "1.1.0",
+  "version": "1.1.2",
   "winc": ">=0.4.0",
   "categories": ["tools"],
   "permissions": [
@@ -24,13 +24,13 @@
       "linux": "${plugin:dir}/.winc-bin/winc-winc-google-translate",
       "windows": "${plugin:dir}/.winc-bin/winc-winc-google-translate.exe"
     },
-    "platforms": ["macos"],
+    "platforms": ["macos", "linux", "windows"],
     "documents": ["*"],
     "binaries": {
       "macos-arm64": {
-        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.1.0/chinring7.winc-google-translate-1.1.0-macos-arm64.zip",
-        "sha256": "cfe7fa5053a6d268e1236f1c6c5a468e8155cc47efd56f5fe3beccd9f37f709f",
-        "size": 2129814
+        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.1.2/chinring7.winc-google-translate-1.1.2-macos-arm64.zip",
+        "sha256": "5c0c37f7cfe0491f89cf841c65837c380b5cc9957d105561ec2e0b3bfb8a6f3d",
+        "size": 2129793
       }
     }
   },

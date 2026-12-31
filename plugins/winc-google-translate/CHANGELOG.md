@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.1.2
+
+- ci: 自动发布多平台原生程序并校验完整性
+- feat: 切换 Google 翻译网页接口并支持配置域名
+- fix: 改善 Google 翻译限流处理
+
+**English**
+
+- ci: Automatically publish native applications for multiple platforms and verify their integrity
+- feat: Switch Google Webpage translation API also supports configuring domains
+- fix: Improve Google Translate rate limiting handling
+
+## 1.1.1
+
+**简体中文**
+
+- ci: 添加多平台原生构建产物工作流
+
+**English**
+
+- ci: Add a workflow for multi-platform native build artifacts
+
 ## 1.1.0
 
 **简体中文**
