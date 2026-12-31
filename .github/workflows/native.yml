@@ -12,36 +12,55 @@ permissions:
   contents: read
 
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      plugin_id: ${{ steps.metadata.outputs.plugin_id }}
+      version: ${{ steps.metadata.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - id: metadata
+        run: |
+          echo "plugin_id=$(jq -r '.id' plugins/winc-google-translate/plugin.json)" >> "$GITHUB_OUTPUT"
+          echo "version=$(jq -r '.version' plugins/winc-google-translate/plugin.json)" >> "$GITHUB_OUTPUT"
+
   build:
-    name: ${{ matrix.key }} on ${{ matrix.os }}
+    needs: prepare
+    name: ${{ matrix.platform }} on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
+          - os: macos-15
             target: aarch64-apple-darwin
-            key: macos-arm64
+            platform: macos-arm64
+            file: macos-arm64
             extension: ""
           - os: macos-15-intel
             target: x86_64-apple-darwin
-            key: macos-x64
+            platform: macos-x64
+            file: macos-x64
             extension: ""
           - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
-            key: linux-arm64
+            platform: linux-arm64
+            file: linux-arm64
             extension: ""
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
-            key: linux-x64
+            platform: linux-x64
+            file: linux-x64
             extension: ""
           - os: windows-11-arm
             target: aarch64-pc-windows-msvc
-            key: windows-arm64.exe
+            platform: windows-arm64
+            file: windows-arm64.exe
             extension: .exe
           - os: windows-latest
             target: x86_64-pc-windows-msvc
-            key: windows-x64.exe
+            platform: windows-x64
+            file: windows-x64.exe
             extension: .exe
     steps:
       - uses: actions/checkout@v7.0.1
@@ -53,7 +72,7 @@ jobs:
       - name: Stage executable and checksum
         shell: bash
         env:
-          FILE: ${{ matrix.key }}
+          FILE: ${{ matrix.file }}
         run: |
           set -euo pipefail
           mkdir -p dist
@@ -66,18 +85,17 @@ jobs:
           fi
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.key }}
+          name: ${{ matrix.file }}
           path: |
-            dist/${{ matrix.key }}
-            dist/${{ matrix.key }}.sha256
+            dist/${{ matrix.file }}
+            dist/${{ matrix.file }}.sha256
           overwrite: true
           if-no-files-found: error
 
-  verify-artifacts:
-    needs: build
+  collect:
+    needs: [prepare, build]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7.0.1
       - uses: actions/download-artifact@v8
         with:
           merge-multiple: true
@@ -90,69 +108,49 @@ jobs:
             test -s "$file"
             sha256sum --check "$file.sha256"
           done
-      - name: Package platform archives and all.zip
+      - name: Create all-platform archive
         working-directory: dist
-        shell: bash
+        env:
+          PLUGIN_ID: ${{ needs.prepare.outputs.plugin_id }}
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           set -euo pipefail
-          plugin_id="$(jq -r '.id' "$GITHUB_WORKSPACE/plugins/winc-google-translate/plugin.json")"
-          version="$(jq -r '.version' "$GITHUB_WORKSPACE/plugins/winc-google-translate/plugin.json")"
-          mkdir -p "$GITHUB_WORKSPACE/release-assets"
           files=(macos-arm64 macos-x64 linux-arm64 linux-x64 windows-arm64.exe windows-x64.exe)
           checksums=()
           for file in "${files[@]}"; do
-            platform="${file%.exe}"
-            program="winc-winc-google-translate"
-            if [[ "$file" == *.exe ]]; then
-              program="${program}.exe"
-            fi
-            package_dir="$(mktemp -d)"
-            cp "$file" "$package_dir/$program"
-            (
-              cd "$package_dir"
-              sha256sum "$program" > "$program.sha256"
-            )
-            zip -j "$GITHUB_WORKSPACE/release-assets/${plugin_id}-${version}-${platform}.zip" \
-              "$package_dir/$program" "$package_dir/$program.sha256"
             checksums+=("$file.sha256")
           done
-          zip -j "$GITHUB_WORKSPACE/release-assets/${plugin_id}-${version}-all.zip" "${files[@]}" "${checksums[@]}"
+          zip -j "${PLUGIN_ID}-${VERSION}-all.zip" "${files[@]}" "${checksums[@]}"
       - uses: actions/upload-artifact@v7
         with:
-          name: native-release-assets
-          path: release-assets/*.zip
-          overwrite: true
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v7
-        with:
-          name: winc-google-translate-all
+          name: winc-google-translate-release-targets
           path: dist/*
           overwrite: true
           if-no-files-found: error
 
   publish-release-assets:
     if: github.event_name == 'release' && github.event.action == 'published'
-    needs: verify-artifacts
+    needs: [prepare, collect]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v8
         with:
-          name: native-release-assets
+          name: winc-google-translate-release-targets
           path: release-assets
-      - name: Add archives to GitHub Release
+      - name: Add programs, checksums and all.zip to GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           set -euo pipefail
           existing_assets="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
-          for archive in release-assets/*.zip; do
-            name="${archive##*/}"
+          for asset in release-assets/*; do
+            name="${asset##*/}"
             if printf '%s\n' "$existing_assets" | grep -Fxq "$name"; then
               echo "Keeping existing release asset: $name"
             else
-              gh release upload "$RELEASE_TAG" "$archive" --repo "$GITHUB_REPOSITORY"
+              gh release upload "$RELEASE_TAG" "$asset" --repo "$GITHUB_REPOSITORY"
             fi
           done
