@@ -2,14 +2,6 @@ name: Native programs
 
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - 'chinring7.winc-google-translate-v[0-9]+.[0-9]+.[0-9]+'
-      - 'v[0-9]+.[0-9]+.[0-9]+'
-
-concurrency:
-  group: native-${{ github.ref }}
-  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -85,9 +77,6 @@ jobs:
   release-targets:
     needs: build
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -101,7 +90,6 @@ jobs:
             sha256sum --check "$file.sha256"
           done
       - name: Collect the six inputs for wp release
-        if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v7
         with:
           name: winc-google-translate-release-targets
@@ -110,22 +98,3 @@ jobs:
             !dist/*.sha256
           if-no-files-found: error
           overwrite: true
-      - uses: oras-project/setup-oras@v2
-      - name: Publish each platform to GitHub Packages
-        working-directory: dist
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          version="run-$GITHUB_RUN_ID"
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            version="$GITHUB_REF_NAME"
-          fi
-          echo "$GH_TOKEN" | oras login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          for checksum in *.sha256; do
-            file="${checksum%.sha256}"
-            oras push "ghcr.io/$GITHUB_REPOSITORY:$version-${file%.exe}" \
-              --annotation "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
-              --annotation "org.opencontainers.image.revision=$GITHUB_SHA" \
-              "$file:application/octet-stream" "$checksum:text/plain"
-          done
