@@ -1,0 +1,32 @@
+name: Plugin checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install wp
+        run: npm install --global winc-wp@0.1.5
+      - name: Build plugin
+        run: wp build plugins/winc-google-translate
+      - name: Check plugin
+        run: wp check plugins/winc-google-translate
+      - name: Lint Rust
+        run: wp lint plugins/winc-google-translate
+      - name: Run Rust tests
+        run: cargo test --manifest-path plugins/winc-google-translate/Cargo.toml --locked
+      - name: Test plugin process
+        run: wp test plugins/winc-google-translate
