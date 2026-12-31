@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.2
+
+**简体中文**
+
+- fix: 更换 macOS 快捷键，避免与 Winc 内置快捷键冲突。
+- ci: 修正多平台发布压缩包中的可执行文件名，使其与 manifest 声明一致。
+
+**English**
+
+- fix: Change macOS shortcuts to avoid conflicts with Winc built-in shortcuts.
+- ci: Use the executable names declared in the manifest in multi-platform release archives.
+
 ## 1.3.1
 
 **简体中文**
