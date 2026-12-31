@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0
+
+**简体中文**
+
+- fix: 为 macOS 设置不含 Option 的快捷键，并保留 Linux/Windows 原快捷键。
+
+**English**
+
+- fix: Use macOS shortcuts without Option while preserving the existing shortcuts on Linux and Windows.
+
 ## 1.1.2
 
 - ci: 自动发布多平台原生程序并校验完整性

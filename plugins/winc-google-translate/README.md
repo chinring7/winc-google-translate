@@ -10,10 +10,10 @@ Translate a selection with Google Translate, look up words in an identifier, cop
 
 | Command | Shortcut | Result |
 | --- | --- | --- |
-| Translate Selection | `Alt+T` | Translation in a popup |
-| Look Up Each Word | `Alt+L` | One meaning per word in a popup |
-| Translate and Replace | `Ctrl+Alt+T` | Replace the selection |
-| Translate and Copy | `Alt+Shift+T` | Copy the translation |
+| Translate Selection | macOS: `Cmd+Shift+T`; Linux/Windows: `Alt+T` | Translation in a popup |
+| Look Up Each Word | macOS: `Cmd+Shift+L`; Linux/Windows: `Alt+L` | One meaning per word in a popup |
+| Translate and Replace | macOS: `Cmd+Shift+R`; Linux/Windows: `Ctrl+Alt+T` | Replace the selection |
+| Translate and Copy | macOS: `Cmd+Shift+C`; Linux/Windows: `Alt+Shift+T` | Copy the translation |
 
 The popup commands appear at the start of the selection context menu. Keep the editor focused and the selection in place until the popup appears. Winc displays the last 4 KiB of popup output.
 

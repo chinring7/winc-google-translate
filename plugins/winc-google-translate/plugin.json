@@ -5,7 +5,7 @@
   "license": "MIT",
   "id": "chinring7.winc-google-translate",
   "name": "%plugin.name%",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "winc": ">=0.4.0",
   "categories": ["tools"],
   "permissions": [
@@ -28,9 +28,9 @@
     "documents": ["*"],
     "binaries": {
       "macos-arm64": {
-        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.1.2/chinring7.winc-google-translate-1.1.2-macos-arm64.zip",
-        "sha256": "5c0c37f7cfe0491f89cf841c65837c380b5cc9957d105561ec2e0b3bfb8a6f3d",
-        "size": 2129793
+        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.2.0/chinring7.winc-google-translate-1.2.0-macos-arm64.zip",
+        "sha256": "ea87adce1978a09df3bdc0cf46c1bf87f08416a8eb8acc9da8bd0012dd3edf91",
+        "size": 2129818
       }
     }
   },
@@ -145,19 +145,43 @@
     "keybindings": [
       {
         "key": "alt+t",
-        "command": "translate"
+        "command": "translate",
+        "platforms": ["linux", "windows"]
       },
       {
         "key": "alt+l",
-        "command": "lookup"
+        "command": "lookup",
+        "platforms": ["linux", "windows"]
       },
       {
         "key": "ctrl+alt+t",
-        "command": "translate-replace"
+        "command": "translate-replace",
+        "platforms": ["linux", "windows"]
       },
       {
         "key": "alt+shift+t",
-        "command": "translate-copy"
+        "command": "translate-copy",
+        "platforms": ["linux", "windows"]
+      },
+      {
+        "key": "cmd+shift+t",
+        "command": "translate",
+        "platforms": ["macos"]
+      },
+      {
+        "key": "cmd+shift+l",
+        "command": "lookup",
+        "platforms": ["macos"]
+      },
+      {
+        "key": "cmd+shift+r",
+        "command": "translate-replace",
+        "platforms": ["macos"]
+      },
+      {
+        "key": "cmd+shift+c",
+        "command": "translate-copy",
+        "platforms": ["macos"]
       }
     ],
     "settings": [
