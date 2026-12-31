@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0
+
+**简体中文**
+
+- ci: 为六个平台分别生成包含可执行文件和 SHA-256 校验文件的产物，并额外提供 `all.zip` 整合包。
+
+**English**
+
+- ci: Provide separate artifacts containing the executable and SHA-256 checksum for each of the six platforms, plus an `all.zip` bundle.
+
 ## 1.2.0
 
 **简体中文**
