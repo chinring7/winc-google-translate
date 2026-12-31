@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.0
+
+**简体中文**
+
+- fix: 修复 Google 翻译 RPC 请求格式，并兼容首页未提供可选 `at` 令牌的情况。
+- fix: 兼容不同格式的 Google 翻译批处理响应，修复译文解析失败。
+- fix: 显示异常 HTTP 响应的具体状态码，并移除对 HTTP 429 的特殊处理。
+
+**English**
+
+- fix: Correct the Google Translate RPC request format and support homepage responses without the optional `at` token.
+- fix: Support different Google Translate batch-response formats and fix translation parsing failures.
+- fix: Display the exact status code for unsuccessful HTTP responses and remove special handling for HTTP 429.
+
 ## 1.0.6
 
 **简体中文**
