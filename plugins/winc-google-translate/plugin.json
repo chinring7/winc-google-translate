@@ -189,22 +189,22 @@
         "platforms": ["linux", "windows"]
       },
       {
-        "key": "cmd+shift+t",
+        "key": "ctrl+shift+t",
         "command": "translate",
         "platforms": ["macos"]
       },
       {
-        "key": "cmd+shift+l",
+        "key": "ctrl+shift+l",
         "command": "lookup",
         "platforms": ["macos"]
       },
       {
-        "key": "cmd+shift+r",
+        "key": "ctrl+shift+r",
         "command": "translate-replace",
         "platforms": ["macos"]
       },
       {
-        "key": "cmd+shift+c",
+        "key": "ctrl+shift+c",
         "command": "translate-copy",
         "platforms": ["macos"]
       }

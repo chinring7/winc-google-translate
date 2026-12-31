@@ -10,10 +10,10 @@
 
 | 命令 | 快捷键 | 结果 |
 | --- | --- | --- |
-| 翻译选区 | macOS：`Cmd+Shift+T`；Linux/Windows：`Alt+T` | 弹窗显示译文 |
-| 逐词查询释义 | macOS：`Cmd+Shift+L`；Linux/Windows：`Alt+L` | 弹窗逐行显示释义 |
-| 翻译并替换 | macOS：`Cmd+Shift+R`；Linux/Windows：`Ctrl+Alt+T` | 用译文替换选区 |
-| 翻译并复制 | macOS：`Cmd+Shift+C`；Linux/Windows：`Alt+Shift+T` | 复制译文 |
+| 翻译选区 | macOS：`Ctrl+Shift+T`；Linux/Windows：`Alt+T` | 弹窗显示译文 |
+| 逐词查询释义 | macOS：`Ctrl+Shift+L`；Linux/Windows：`Alt+L` | 弹窗逐行显示释义 |
+| 翻译并替换 | macOS：`Ctrl+Shift+R`；Linux/Windows：`Ctrl+Alt+T` | 用译文替换选区 |
+| 翻译并复制 | macOS：`Ctrl+Shift+C`；Linux/Windows：`Alt+Shift+T` | 复制译文 |
 
 弹窗命令显示在选区右键菜单顶部。等待弹窗期间请保持编辑器焦点和原有选区。Winc 弹窗最多显示输出末尾 4 KiB。
 
