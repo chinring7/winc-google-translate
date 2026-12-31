@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.4
+
+**简体中文**
+
+- ci: 除 macOS ARM64 外，将原生构建及产物收集、发布任务切换到标准 GitHub Actions runners；macOS ARM64 继续使用现有 runner。
+
+**English**
+
+- ci: Switch native builds, artifact collection and release publishing to standard GitHub Actions runners, while keeping the existing runner for macOS ARM64.
+
 ## 1.3.3
 
 **简体中文**
