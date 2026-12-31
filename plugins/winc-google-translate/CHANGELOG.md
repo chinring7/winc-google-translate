@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.1
+
+**简体中文**
+
+- fix: 补全字段 main.binaries
+
+**English**
+
+- fix: Complete the field main.binaries
+
 ## 1.3.0
 
 **简体中文**
