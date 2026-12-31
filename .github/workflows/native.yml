@@ -1,6 +1,11 @@
 name: Native programs
 
 on:
+  push:
+    branches: ["**"]
+  pull_request:
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -62,39 +67,81 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.key }}
-          path: dist/${{ matrix.key }}
-          archive: false
-          overwrite: true
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ${{ matrix.key }}.sha256
-          path: dist/${{ matrix.key }}.sha256
-          archive: false
+          path: |
+            dist/${{ matrix.key }}
+            dist/${{ matrix.key }}.sha256
           overwrite: true
           if-no-files-found: error
 
-  release-targets:
+  verify-artifacts:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7.0.1
       - uses: actions/download-artifact@v8
         with:
           merge-multiple: true
           path: dist
-      - name: Verify all six executable checksums
+      - name: Verify all six platform artifacts
         working-directory: dist
         run: |
+          set -euo pipefail
           for file in macos-arm64 macos-x64 linux-arm64 linux-x64 windows-arm64.exe windows-x64.exe; do
             test -s "$file"
             sha256sum --check "$file.sha256"
           done
-      - name: Collect the six inputs for wp release
-        uses: actions/upload-artifact@v7
+      - name: Package platform archives and all.zip
+        working-directory: dist
+        shell: bash
+        run: |
+          set -euo pipefail
+          plugin_id="$(jq -r '.id' "$GITHUB_WORKSPACE/plugins/winc-google-translate/plugin.json")"
+          version="$(jq -r '.version' "$GITHUB_WORKSPACE/plugins/winc-google-translate/plugin.json")"
+          mkdir -p "$GITHUB_WORKSPACE/release-assets"
+          files=(macos-arm64 macos-x64 linux-arm64 linux-x64 windows-arm64.exe windows-x64.exe)
+          checksums=()
+          for file in "${files[@]}"; do
+            platform="${file%.exe}"
+            zip -j "$GITHUB_WORKSPACE/release-assets/${plugin_id}-${version}-${platform}.zip" "$file" "$file.sha256"
+            checksums+=("$file.sha256")
+          done
+          zip -j "$GITHUB_WORKSPACE/release-assets/${plugin_id}-${version}-all.zip" "${files[@]}" "${checksums[@]}"
+      - uses: actions/upload-artifact@v7
         with:
-          name: winc-google-translate-release-targets
-          path: |
-            dist/*
-            !dist/*.sha256
-          if-no-files-found: error
+          name: native-release-assets
+          path: release-assets/*.zip
           overwrite: true
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: winc-google-translate-all
+          path: dist/*
+          overwrite: true
+          if-no-files-found: error
+
+  publish-release-assets:
+    if: github.event_name == 'release' && github.event.action == 'published'
+    needs: verify-artifacts
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: native-release-assets
+          path: release-assets
+      - name: Add archives to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          existing_assets="$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name')"
+          for archive in release-assets/*.zip; do
+            name="${archive##*/}"
+            if printf '%s\n' "$existing_assets" | grep -Fxq "$name"; then
+              echo "Keeping existing release asset: $name"
+            else
+              gh release upload "$RELEASE_TAG" "$archive"
+            fi
+          done
