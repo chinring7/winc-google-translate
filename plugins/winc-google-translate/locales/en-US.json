@@ -18,6 +18,7 @@
   "error.proxy": "Invalid HTTP proxy URL.",
   "error.network": "Cannot connect to Google Translate. Check the network and proxy.",
   "error.timeout": "Google Translate timed out. Check the network and proxy.",
+  "error.rateLimited": "Google Translate limited requests (HTTP 429). Wait the number of seconds shown in Retry-After before trying again.",
   "error.http": "Google Translate returned an unsuccessful HTTP status.",
   "error.response": "Cannot read the Google Translate response.",
   "error.empty": "Google Translate returned an empty translation.",

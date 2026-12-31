@@ -1,3 +1,5 @@
+use std::time::{Duration, UNIX_EPOCH};
+
 use serde_json::{Value, json};
 
 use winc_google_translate::config::Config;
@@ -43,6 +45,31 @@ fn rejects_responses_without_segments() {
     assert!(google::parse("not json").is_none());
     assert!(google::parse("{}").is_none());
     assert!(google::parse("[null]").is_none());
+}
+
+#[test]
+fn respects_retry_after_seconds_and_http_dates() {
+    let now = UNIX_EPOCH + Duration::from_secs(784111747);
+    let delay = Duration::from_secs(30);
+    assert_eq!(google::retry_delay("30", now), delay);
+    assert_eq!(
+        google::retry_delay("Sun, 06 Nov 1994 08:49:37 GMT", now),
+        delay
+    );
+    for invalid in ["", "invalid", "18446744073709551615"] {
+        assert_eq!(google::retry_delay(invalid, now), Duration::from_secs(60));
+    }
+}
+
+#[test]
+fn rate_limited_translation_stops_before_the_second_language() {
+    let mut requests = 0;
+    let result = translate::translate("hello", &config(), |_, _| {
+        requests += 1;
+        Err("error.rateLimited")
+    });
+    assert_eq!(result.unwrap_err(), "error.rateLimited");
+    assert_eq!(requests, 1);
 }
 
 #[test]

@@ -1,11 +1,14 @@
 //! Google Translate requests through the `translate_a/single` endpoint.
 
-use std::io::Read;
-use std::time::Duration;
+use std::fs::{self, File};
+use std::io::{self, Read};
+use std::path::PathBuf;
+use std::time::{Duration, SystemTime};
 
-use reqwest::Proxy;
 use reqwest::blocking::{Client, Response};
+use reqwest::header::RETRY_AFTER;
 use reqwest::redirect::Policy;
+use reqwest::{Proxy, StatusCode};
 use serde_json::Value;
 
 use crate::Result;
@@ -13,9 +16,62 @@ use crate::translate::Translation;
 
 const SERVER: &str = "https://translate.google.com/translate_a/single";
 const MAX_RESPONSE: u64 = 8 * 1024 * 1024;
+const DEFAULT_COOLDOWN: Duration = Duration::from_secs(60);
 
 pub struct Google {
     client: Client,
+}
+
+/// Retry-After is either a delay in seconds or an absolute HTTP date.
+pub fn retry_delay(value: &str, now: SystemTime) -> Duration {
+    let value = value.trim();
+    if let Ok(seconds) = value.parse::<u64>() {
+        let delay = Duration::from_secs(seconds);
+        if now.checked_add(delay).is_some() {
+            return delay;
+        }
+    }
+    httpdate::parse_http_date(value)
+        .ok()
+        .and_then(|date| date.duration_since(now).ok())
+        .unwrap_or(DEFAULT_COOLDOWN)
+}
+
+// Commands run in separate processes. Only the empty marker's timestamp is shared.
+fn cooldown_path() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let folder = exe.parent()?;
+    folder
+        .ends_with(".winc-bin")
+        .then(|| folder.join(".retry-after"))
+}
+
+fn save_cooldown(until: SystemTime) -> io::Result<()> {
+    let Some(path) = cooldown_path() else {
+        return Ok(());
+    };
+    if let Ok(meta) = path.symlink_metadata()
+        && !meta.is_file()
+    {
+        return Ok(());
+    }
+    let marker = File::options()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(path)?;
+    marker.lock()?;
+    if marker.metadata()?.modified()? < until {
+        marker.set_modified(until)?;
+    }
+    Ok(())
+}
+
+fn rate_limited(delay: Duration) -> &'static str {
+    let seconds = delay.as_secs() + u64::from(delay.subsec_nanos() > 0);
+    eprintln!("Retry-After: {seconds}");
+    "error.rateLimited"
 }
 
 fn successful(response: reqwest::Result<Response>) -> Result<Response> {
@@ -28,6 +84,17 @@ fn successful(response: reqwest::Result<Response>) -> Result<Response> {
     })?;
     if !response.status().is_success() {
         eprintln!("HTTP {}", response.status());
+        if response.status() == StatusCode::TOO_MANY_REQUESTS {
+            let now = SystemTime::now();
+            let delay = response
+                .headers()
+                .get(RETRY_AFTER)
+                .and_then(|value| value.to_str().ok())
+                .map_or(DEFAULT_COOLDOWN, |value| retry_delay(value, now));
+            // A read-only installation can still report the server's delay.
+            let _ = save_cooldown(now + delay);
+            return Err(rate_limited(delay));
+        }
         return Err("error.http");
     }
     Ok(response)
@@ -56,6 +123,7 @@ pub fn https_proxy(proxy: &str) -> Result<Option<Proxy>> {
 impl Google {
     pub fn connect(proxy: &str) -> Result<Self> {
         let mut builder = Client::builder()
+            .user_agent(concat!("winc-google-translate/", env!("CARGO_PKG_VERSION")))
             .timeout(Duration::from_secs(15))
             .redirect(Policy::none());
         if let Some(proxy) = https_proxy(proxy)? {
@@ -66,6 +134,14 @@ impl Google {
     }
 
     pub fn request(&self, text: &str, source: &str, target: &str) -> Result<Translation> {
+        if let Some(path) = cooldown_path()
+            && let Ok(meta) = fs::symlink_metadata(path)
+            && meta.is_file()
+            && let Ok(until) = meta.modified()
+            && let Ok(delay) = until.duration_since(SystemTime::now())
+        {
+            return Err(rate_limited(delay));
+        }
         // A long selection overflows the query string, so the text goes in the body.
         let response = self
             .client

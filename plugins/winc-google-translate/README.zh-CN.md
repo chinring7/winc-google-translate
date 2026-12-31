@@ -34,6 +34,7 @@
 
 - 选区必须包含非空白文本，且不超过 16 MiB。
 - 单次请求超时为 15 秒。超过 8 MiB 的响应会被拒绝。
+- Google 返回 HTTP 429 时，四个命令按 `Retry-After` 共同暂停请求。服务端未指定时间时默认暂停 60 秒。插件用 `.winc-bin/.retry-after` 空文件的修改时间记录冷却截止时间。
 - 逐词查词最多处理 16 个不同单词。
 - 执行翻译命令时，插件会通过 HTTPS 向 `https://translate.google.com/translate_a/single` 发送选中文本和语言代码。
 - 插件不读取或写入工作区文件。Winc 通过标准输入提供选中文本。

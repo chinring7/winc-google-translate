@@ -34,6 +34,7 @@ Open **Translation Settings** in the status bar.
 
 - A selection must contain non-whitespace text and be no larger than 16 MiB.
 - Each request times out after 15 seconds. Responses larger than 8 MiB are rejected.
+- On HTTP 429, all four commands pause requests for the duration specified by `Retry-After`, or 60 seconds by default. The modification time of the empty `.winc-bin/.retry-after` file records when the cooldown ends.
 - Word lookup accepts up to 16 distinct words.
 - A translation command sends the selected text and language codes over HTTPS to `https://translate.google.com/translate_a/single`.
 - The plugin does not read or write workspace files. Winc provides the selected text through standard input.

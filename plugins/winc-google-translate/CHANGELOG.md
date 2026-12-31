@@ -1,11 +1,60 @@
 # Changelog
 
+## 1.0.4
+
+**简体中文**
+
+- 修复部分用户首次翻译选区或逐词查询时收到 HTTP 429 的问题。请求现支持 HTTP/2 协商，并通过 `User-Agent` 标明插件名称和版本。
+- 收到 HTTP 429 时，插件会用中英文提示限流原因和剩余等待秒数。四个翻译命令共享冷却时间，优先遵循服务端的 `Retry-After`，缺失或无效时默认等待 60 秒。
+- 六个平台的预编译改为手动触发，正式发布由 `wp release` 统一处理，停止自动上传到 GitHub Packages。
+
+**English**
+
+- Fixed an HTTP 429 error some users encountered on their first selection translation or word lookup. Requests now negotiate HTTP/2 and identify the plugin by name and version in the `User-Agent` header.
+- On HTTP 429, the plugin explains the rate limit in English and Simplified Chinese and shows how many seconds to wait. All four commands share a cooldown based on the server’s `Retry-After` header. If the header is missing or invalid, the cooldown defaults to 60 seconds.
+- Builds for all six platforms now run manually. `wp release` handles releases, and the workflow no longer uploads files to GitHub Packages automatically.
+
 ## 1.0.3
+
+**简体中文**
 
 - ci: 自动发布多平台原生程序并校验完整性
 - init: 添加 Winc Google 翻译插件
 
+**English**
+
+- ci: Automate the publication of native binaries for multiple platforms and verify their integrity.
+- init: Add the Winc Google Translate plugin.
+
+## 1.0.2
+
+**简体中文**
+
+- 将插件检查和跨平台预编译工作流中的 `actions/checkout` 从 `v4` 升级到 `v7.0.1`，修复 GitHub Actions 拉取 SHA-256 仓库提交时出现的错误（提交 `d776c8d`）。
+
+**English**
+
+- Upgraded `actions/checkout` from `v4` to `v7.0.1` in the plugin checks and cross-platform build workflows. This fixed a GitHub Actions error when fetching commits from SHA-256 repositories (commit `d776c8d`).
+
+## 1.0.1
+
+**简体中文**
+
+- 创建 `v1.0.1` 标签，与 `v1.0.0` 指向同一提交 `59b31e9`，两个版本的内容相同。
+
+**English**
+
+- Created the `v1.0.1` tag at the same commit as `v1.0.0` (`59b31e9`). Both versions have identical contents.
+
 ## 1.0.0
+
+**简体中文**
+
+- 新增 Rust 插件进程，支持为 macOS、Linux 和 Windows 打包原生可执行文件。
+- 新增翻译选区、逐词查询、复制译文和替换选区命令，并提供设置、快捷键和右键菜单入口。
+- 新增英文和简体中文界面文案及离线测试。
+
+**English**
 
 - Add the Rust plugin process and native executable packaging for macOS, Linux and Windows.
 - Add selection translation, word lookup, copy and replace commands with settings, shortcuts and context-menu entries.

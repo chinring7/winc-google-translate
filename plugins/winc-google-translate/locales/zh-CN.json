@@ -18,6 +18,7 @@
   "error.proxy": "HTTP 代理地址无效。",
   "error.network": "连接 Google 翻译失败，请检查网络和代理。",
   "error.timeout": "Google 翻译请求超时，请检查网络和代理。",
+  "error.rateLimited": "Google 翻译已限流（HTTP 429）。请等待 Retry-After 显示的秒数后再试。",
   "error.http": "Google 翻译返回了异常 HTTP 状态码。",
   "error.response": "无法解析 Google 翻译响应。",
   "error.empty": "Google 翻译返回了空译文。",
