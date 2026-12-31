@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.3
+
+**简体中文**
+
+- ci: 调整多平台构建产物布局，分别提供六个平台的程序和 SHA-256 校验文件，并生成包含全部文件的 `all.zip`。
+- ci: 将 macOS ARM64 构建 runner 固定为 macOS 15。
+
+**English**
+
+- ci: Provide each platform executable and its SHA-256 checksum separately, plus an `all.zip` containing all six platforms.
+- ci: Pin the macOS ARM64 build runner to macOS 15.
+
 ## 1.3.2
 
 **简体中文**
