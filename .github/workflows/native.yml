@@ -3,6 +3,8 @@ name: Native programs
 on:
   push:
     branches: ["**"]
+    paths-ignore:
+      - "plugins/winc-google-translate/plugin.json"
   pull_request:
   workflow_dispatch:
 
