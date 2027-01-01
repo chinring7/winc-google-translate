@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.5
+
+**简体中文**
+
+- fix: 使用 GitHub Actions 构建的六个平台程序生成发布包，确保 `main.binaries` 与 CI 产物一致，并让压缩包内的程序名符合 manifest 声明。
+
+**English**
+
+- fix: Generate release packages from the six platform binaries built by GitHub Actions, ensuring `main.binaries` matches the CI artifacts and each packaged executable uses the name declared in the manifest.
+
 ## 1.3.4
 
 **简体中文**
