@@ -66,6 +66,8 @@ jobs:
         with:
           targets: ${{ matrix.target }}
       - name: Build
+        env:
+          RUSTFLAGS: ${{ contains(matrix.target, 'windows-msvc') && '-C link-arg=/Brepro' || '' }}
         run: cargo build --manifest-path plugins/winc-google-translate/Cargo.toml --release --locked --target ${{ matrix.target }}
       - name: Stage executable and checksum
         shell: bash
