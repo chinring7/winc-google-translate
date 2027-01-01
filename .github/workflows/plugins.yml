@@ -2,7 +2,7 @@ name: Plugin checks
 
 on:
   push:
-    branches: ['**']
+    branches: ["**"]
   pull_request:
 
 permissions:
@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 24
       - name: Install wp
-        run: npm install --global winc-wp@0.1.5
+        run: npm install --global winc-wp
       - name: Build plugin
         run: wp build plugins/winc-google-translate
       - name: Check plugin

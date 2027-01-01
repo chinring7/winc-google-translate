@@ -4,8 +4,6 @@ on:
   push:
     branches: ["**"]
   pull_request:
-  release:
-    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -127,30 +125,3 @@ jobs:
           path: dist/*
           overwrite: true
           if-no-files-found: error
-
-  publish-release-assets:
-    if: github.event_name == 'release' && github.event.action == 'published'
-    needs: [prepare, collect]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: winc-google-translate-release-targets
-          path: release-assets
-      - name: Add programs, checksums and all.zip to GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: |
-          set -euo pipefail
-          existing_assets="$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')"
-          for asset in release-assets/*; do
-            name="${asset##*/}"
-            if printf '%s\n' "$existing_assets" | grep -Fxq "$name"; then
-              echo "Keeping existing release asset: $name"
-            else
-              gh release upload "$RELEASE_TAG" "$asset" --repo "$GITHUB_REPOSITORY"
-            fi
-          done
