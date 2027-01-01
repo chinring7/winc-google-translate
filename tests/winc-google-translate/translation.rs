@@ -35,12 +35,12 @@ fn rpc_response(data: Value) -> String {
 }
 
 #[test]
-fn parses_web_rpc_translation_segments_and_pronunciation() {
+fn parses_web_rpc_translation_segments() {
     let body = rpc_response(json!([
         null,
         [[[
             "message",
-            "ˈmesij",
+            null,
             null,
             null,
             null,
@@ -49,7 +49,6 @@ fn parses_web_rpc_translation_segments_and_pronunciation() {
     ]));
     let result = google::parse(&body).unwrap();
     assert_eq!(result.text, "信 息");
-    assert_eq!(result.phonetic.as_deref(), Some("ˈmesij"));
 }
 
 #[test]
@@ -169,7 +168,7 @@ fn sends_homepage_get_before_batchexecute_post() {
             .to_owned();
     let rpc = rpc_response(json!([
         null,
-        [[["hello world", "həˈlō", null, null, null, [["你好", null]],]]]
+        [[["hello world", null, null, null, null, [["你好", null]],]]]
     ]));
     let (domain, server) = mock_server(vec![
         MockResponse {
@@ -184,7 +183,6 @@ fn sends_homepage_get_before_batchexecute_post() {
     let google = google::Google::connect(&domain, "").unwrap();
     let result = google.request("hello world", "auto", "zh-CN").unwrap();
     assert_eq!(result.text, "你好");
-    assert_eq!(result.phonetic.as_deref(), Some("həˈlō"));
 
     let requests = server.join().unwrap();
     assert_eq!(requests.len(), 2);
@@ -284,7 +282,6 @@ fn retries_empty_or_unchanged_text_in_the_second_language() {
             calls.push(target.to_owned());
             Ok(Translation {
                 text: if target == "zh-CN" { first } else { "hello" }.into(),
-                phonetic: None,
             })
         })
         .unwrap();
@@ -296,10 +293,7 @@ fn retries_empty_or_unchanged_text_in_the_second_language() {
 #[test]
 fn empty_results_cannot_erase_a_selection() {
     let result = translate::translate("hello", &config(), |_, _| {
-        Ok(Translation {
-            text: "  ".into(),
-            phonetic: None,
-        })
+        Ok(Translation { text: "  ".into() })
     });
     assert_eq!(result.unwrap_err(), Error::Key("error.empty"));
 }
@@ -315,23 +309,23 @@ fn splits_identifiers_into_words() {
 }
 
 #[test]
-fn looks_up_each_word_with_its_pronunciation() {
+fn looks_up_each_word() {
+    let mut requests = Vec::new();
     let result = look_up("send_message", &config(), |text, target| {
         assert_eq!(target, "zh-CN");
+        requests.push(text.to_owned());
         Ok(match text {
             "send" => Translation {
                 text: "发送".into(),
-                phonetic: Some("send".into()),
             },
             _ => Translation {
                 text: "信息".into(),
-                phonetic: Some("ˈmesij".into()),
             },
         })
     })
     .unwrap();
-    // Google answers with the word itself when it has no pronunciation.
-    assert_eq!(result, "send: 发送\nmessage: 信息 /ˈmesij/");
+    assert_eq!(result, "send: 发送\nmessage: 信息");
+    assert_eq!(requests, ["send", "message"]);
 }
 
 #[test]
@@ -346,19 +340,20 @@ fn refuses_selections_with_too_many_words() {
 }
 
 #[test]
-fn lookup_propagates_http_status_from_pronunciation_request() {
+fn lookup_does_not_make_extra_requests_for_capitalized_words() {
     let mut requests = Vec::new();
     let result = look_up("HTTP_server", &config(), |text, _| {
         requests.push(text.to_owned());
-        match text {
-            "HTTP" => Ok(Translation {
-                text: "超文本传输协议".into(),
-                phonetic: None,
-            }),
-            "http" => Err(Error::HttpStatus(429)),
-            _ => unreachable!(),
-        }
-    });
-    assert_eq!(result.unwrap_err(), Error::HttpStatus(429));
-    assert_eq!(requests, ["HTTP", "http"]);
+        Ok(Translation {
+            text: if text == "HTTP" {
+                "超文本传输协议"
+            } else {
+                "服务器"
+            }
+            .into(),
+        })
+    })
+    .unwrap();
+    assert_eq!(result, "HTTP: 超文本传输协议\nserver: 服务器");
+    assert_eq!(requests, ["HTTP", "server"]);
 }

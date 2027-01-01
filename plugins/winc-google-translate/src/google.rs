@@ -186,6 +186,5 @@ fn parse_frame(frame: &Value) -> Option<Translation> {
             .join(" "),
         None => result[0].as_str()?.to_owned(),
     };
-    let phonetic = result[1].as_str().map(str::to_owned);
-    Some(Translation { text, phonetic })
+    Some(Translation { text })
 }
