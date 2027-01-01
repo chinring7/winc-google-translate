@@ -10,27 +10,14 @@ permissions:
   contents: read
 
 jobs:
-  prepare:
-    runs-on: ubuntu-latest
-    outputs:
-      plugin_id: ${{ steps.metadata.outputs.plugin_id }}
-      version: ${{ steps.metadata.outputs.version }}
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - id: metadata
-        run: |
-          echo "plugin_id=$(jq -r '.id' plugins/winc-google-translate/plugin.json)" >> "$GITHUB_OUTPUT"
-          echo "version=$(jq -r '.version' plugins/winc-google-translate/plugin.json)" >> "$GITHUB_OUTPUT"
-
   build:
-    needs: prepare
     name: ${{ matrix.platform }} on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
+          - os: avrea-macos-latest-8-vcpu
             target: aarch64-apple-darwin
             platform: macos-arm64
             file: macos-arm64
@@ -66,6 +53,8 @@ jobs:
         with:
           targets: ${{ matrix.target }}
       - name: Build
+        env:
+          RUSTFLAGS: ${{ contains(matrix.target, 'windows-msvc') && '-C link-arg=/Brepro' || '' }}
         run: cargo build --manifest-path plugins/winc-google-translate/Cargo.toml --release --locked --target ${{ matrix.target }}
       - name: Stage executable and checksum
         shell: bash
@@ -91,7 +80,7 @@ jobs:
           if-no-files-found: error
 
   collect:
-    needs: [prepare, build]
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8
@@ -106,22 +95,3 @@ jobs:
             test -s "$file"
             sha256sum --check "$file.sha256"
           done
-      - name: Create all-platform archive
-        working-directory: dist
-        env:
-          PLUGIN_ID: ${{ needs.prepare.outputs.plugin_id }}
-          VERSION: ${{ needs.prepare.outputs.version }}
-        run: |
-          set -euo pipefail
-          files=(macos-arm64 macos-x64 linux-arm64 linux-x64 windows-arm64.exe windows-x64.exe)
-          checksums=()
-          for file in "${files[@]}"; do
-            checksums+=("$file.sha256")
-          done
-          zip -j "${PLUGIN_ID}-${VERSION}-all.zip" "${files[@]}" "${checksums[@]}"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: winc-google-translate-release-targets
-          path: dist/*
-          overwrite: true
-          if-no-files-found: error
