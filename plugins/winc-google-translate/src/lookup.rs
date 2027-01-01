@@ -4,7 +4,7 @@ use crate::Result;
 use crate::config::Config;
 use crate::translate::{self, Translation};
 
-/// Each word costs one request, and the popup keeps only the last 4 KiB.
+/// The popup keeps only the last 4 KiB.
 const MAX_WORDS: usize = 16;
 
 fn boundary(previous: char, current: char, next: Option<char>) -> bool {
@@ -51,7 +51,7 @@ fn push(current: &mut String, found: &mut Vec<String>) {
     }
 }
 
-/// Returns one `word: meaning /pronunciation/` line per word.
+/// Returns one `word: meaning` line per word.
 pub fn lookup(
     selection: &str,
     config: &Config,
@@ -67,32 +67,7 @@ pub fn lookup(
     let mut lines = Vec::new();
     for word in words {
         let translation = translate::translate(&word, config, &mut request)?;
-        let mut line = format!("{word}: {}", translation.text);
-        if let Some(phonetic) = pronunciation(&word, translation.phonetic, config, &mut request)? {
-            line.push_str(&format!(" /{phonetic}/"));
-        }
-        lines.push(line);
+        lines.push(format!("{word}: {}", translation.text));
     }
     Ok(lines.join("\n"))
-}
-
-/// Google omits the pronunciation of a capitalized word, so ask again in lower
-/// case and keep only the pronunciation. The translation stays the first one,
-/// because lower case can change it, as `HTTP` and `http` show.
-fn pronunciation(
-    word: &str,
-    phonetic: Option<String>,
-    config: &Config,
-    request: &mut impl FnMut(&str, &str) -> Result<Translation>,
-) -> Result<Option<String>> {
-    let lowercase = word.to_lowercase();
-    let phonetic = match phonetic {
-        Some(phonetic) => Some(phonetic),
-        None if lowercase != word => request(&lowercase, &config.first)?.phonetic,
-        None => None,
-    };
-    // Google answers with the word itself when it has no pronunciation.
-    Ok(phonetic.filter(|value| {
-        !translate::same_text(value, word) && !translate::same_text(value, &lowercase)
-    }))
 }

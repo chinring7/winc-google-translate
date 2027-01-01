@@ -17,7 +17,7 @@ Translate a selection with Google Translate, look up words in an identifier, cop
 
 The popup commands appear at the start of the selection context menu. Keep the editor focused and the selection in place until the popup appears. Winc displays the last 4 KiB of popup output.
 
-Word lookup splits `send_message`, `sendMessage`, `HTTPServer` and `user.name=sha256`. It drops numbers and case-insensitive duplicates, preserves the first spelling and returns at most 16 words. A pronunciation is included when Google provides one.
+Word lookup splits `send_message`, `sendMessage`, `HTTPServer` and `user.name=sha256`. It drops numbers and case-insensitive duplicates, preserves the first spelling and returns at most 16 words.
 
 ## Settings
 

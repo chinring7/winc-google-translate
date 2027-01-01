@@ -6,8 +6,6 @@ use crate::config::Config;
 #[derive(Debug, PartialEq)]
 pub struct Translation {
     pub text: String,
-    /// The pronunciation of the source text, when Google returns one.
-    pub phonetic: Option<String>,
 }
 
 pub fn same_text(left: &str, right: &str) -> bool {

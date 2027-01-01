@@ -17,7 +17,7 @@
 
 弹窗命令显示在选区右键菜单顶部。等待弹窗期间请保持编辑器焦点和原有选区。Winc 弹窗最多显示输出末尾 4 KiB。
 
-逐词查词会拆分 `send_message`、`sendMessage`、`HTTPServer` 和 `user.name=sha256`，丢弃数字和忽略大小写后的重复项，保留首次出现的拼写，最多处理 16 个单词。Google 提供音标时，结果会附带音标。
+逐词查词会拆分 `send_message`、`sendMessage`、`HTTPServer` 和 `user.name=sha256`，丢弃数字和忽略大小写后的重复项，保留首次出现的拼写，最多处理 16 个单词。
 
 ## 设置
 
