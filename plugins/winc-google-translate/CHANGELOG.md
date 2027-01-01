@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.8
+
+**简体中文**
+
+- ci: 跳过仅修改插件 manifest 的原生构建，避免发布收尾提交触发重复构建。
+
+**English**
+
+- ci: Skip native builds for commits that only update the plugin manifest, avoiding redundant builds during release finalization.
+
 ## 1.3.7
 
 **简体中文**
