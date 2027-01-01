@@ -17,7 +17,6 @@ import urllib.parse
 import zipfile
 
 
-ARTIFACT_NAME = "winc-google-translate-release-targets"
 MANIFEST_PATH = "plugins/winc-google-translate/plugin.json"
 PLATFORMS = {
     "macos-arm64": ("macos-arm64", "macos"),
@@ -191,14 +190,19 @@ def main():
     parser.add_argument(
         "--run-id",
         required=True,
-        help="Native programs Actions run that built the binaries",
+        help="Native programs run for the release tag's parent commit",
     )
     args = parser.parse_args()
 
     try:
         progress("Resolving repository and validating tag and workflow run.")
         repo = gh("repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner")
-        tag_sha = gh("api", f"repos/{repo}/commits/{args.tag}", "--jq", ".sha")
+        tag_commit = gh_json("api", f"repos/{repo}/commits/{args.tag}")
+        tag_sha = tag_commit["sha"]
+        parents = tag_commit.get("parents", [])
+        if not parents:
+            raise CheckError(f"Tag {args.tag} points to a commit without a parent.")
+        build_sha = parents[0]["sha"]
         run = gh_json(
             "run",
             "view",
@@ -212,13 +216,13 @@ def main():
             raise CheckError(f"Run {args.run_id} is not the Native programs workflow.")
         if run["status"] != "completed" or run["conclusion"] != "success":
             raise CheckError(f"Run {args.run_id} has not completed successfully.")
-        if run["headSha"] != tag_sha:
+        if run["headSha"] != build_sha:
             raise CheckError(
                 f"Run {args.run_id} commit {run['headSha']} does not match "
-                f"tag {args.tag} commit {tag_sha}."
+                f"tag {args.tag} parent commit {build_sha}."
             )
 
-        progress(f"Tag and run both point to commit {tag_sha}.")
+        progress(f"Tag commit: {tag_sha}; build run matches parent: {build_sha}.")
         progress(f"Reading {MANIFEST_PATH} from tag {args.tag}.")
         manifest = load_manifest(repo, args.tag)
         binaries = manifest.get("main", {}).get("binaries", {})
@@ -235,20 +239,26 @@ def main():
             release_dir = root / "release"
             artifact_dir.mkdir()
             release_dir.mkdir()
-            progress(f"Downloading Actions artifact {ARTIFACT_NAME}.")
-            gh(
-                "run",
-                "download",
-                args.run_id,
-                "--repo",
-                repo,
-                "--name",
-                ARTIFACT_NAME,
-                "--dir",
-                str(artifact_dir),
-                show_output=True,
-            )
-            progress("Actions artifact downloaded.")
+            for index, (platform, (raw_name, _)) in enumerate(
+                PLATFORMS.items(), start=1
+            ):
+                progress(
+                    f"Downloading workflow artifact {index}/{len(PLATFORMS)}: "
+                    f"{raw_name}"
+                )
+                gh(
+                    "run",
+                    "download",
+                    args.run_id,
+                    "--repo",
+                    repo,
+                    "--name",
+                    raw_name,
+                    "--dir",
+                    str(artifact_dir),
+                    show_output=True,
+                )
+            progress("All platform artifacts downloaded.")
             for index, platform in enumerate(PLATFORMS, start=1):
                 archive_name = pathlib.PurePosixPath(
                     urllib.parse.urlparse(binaries[platform]["url"]).path
