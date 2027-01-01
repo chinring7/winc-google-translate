@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.4.0
+
+**简体中文**
+
+- fix: 移除逐词查询中的音标解析与显示，结果统一为“单词: 释义”。
+- perf: 删除为大写单词补查小写形式以获取音标的逻辑，避免额外请求 Google 翻译。
+- docs: 更新中英文 README，说明逐词查询仅显示释义。
+
+**English**
+
+- fix: Remove phonetic parsing and display from word lookup; results now show `word: meaning`.
+- perf: Remove the lowercase retry used to fetch pronunciations for capitalized words, avoiding extra Google Translate requests.
+- docs: Update the English and Chinese READMEs to describe the word-lookup output.
+
 ## 1.3.8
 
 **简体中文**
