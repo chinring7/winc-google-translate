@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.7
+
+**简体中文**
+
+- ci: 为 Windows MSVC 构建启用可复现链接，确保相同提交的构建产物一致。
+- ci: 移除全平台汇总 artifact 和 `all.zip`，改为分别提供各平台程序及 SHA-256 校验文件。
+- ci: 添加脚本，核对发布包与生成它的 GitHub Actions 构建产物是否一致。
+
+**English**
+
+- ci: Enable reproducible linking for Windows MSVC builds to keep artifacts consistent across builds of the same commit.
+- ci: Remove the combined artifact and `all.zip`; provide each platform executable and its SHA-256 checksum separately.
+- ci: Add a script to verify release packages against the GitHub Actions artifacts used to build them.
+
 ## 1.3.6
 
 **简体中文**
