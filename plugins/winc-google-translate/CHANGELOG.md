@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.6
+
+**简体中文**
+
+- ci: 移除原生构建工作流的 Release 触发和 Release 资产发布任务，构建产物仍可从 GitHub Actions 下载。
+
+**English**
+
+- ci: Remove the Release trigger and asset-publishing job from the native build workflow; build artifacts remain available from GitHub Actions.
+
 ## 1.3.5
 
 **简体中文**
