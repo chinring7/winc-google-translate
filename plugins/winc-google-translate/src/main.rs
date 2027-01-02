@@ -5,16 +5,15 @@ use std::process::ExitCode;
 
 use serde_json::Value;
 
-use winc_google_translate::config::Config;
+use winc_google_translate::bing::Bing;
+use winc_google_translate::config::{Config, Provider};
 use winc_google_translate::google::Google;
+use winc_google_translate::translate::Translation;
 use winc_google_translate::{Error, Result, lookup, translate};
 
 const MAX_SELECTION: usize = 16 * 1024 * 1024;
 
 fn run(mode: &str) -> Result<String> {
-    if !matches!(mode, "translate" | "lookup") {
-        return Err("error.config".into());
-    }
     let config = Config::read()?;
     let mut selection = String::new();
     io::stdin()
@@ -25,12 +24,48 @@ fn run(mode: &str) -> Result<String> {
         return Err("error.selection".into());
     }
 
-    let google = Google::connect(&config.server_domain, &config.proxy)?;
-    let request = |text: &str, target: &str| google.request(text, &config.source, target);
+    let mut translator = Translator::connect(&config)?;
+    translate_selection(mode, &selection, &config, &mut translator)
+}
+
+pub(crate) enum Translator {
+    Google(Google),
+    Bing(Bing),
+}
+
+impl Translator {
+    fn connect(config: &Config) -> Result<Self> {
+        match config.provider {
+            Provider::Google => Ok(Self::Google(Google::connect(
+                &config.server_domain,
+                &config.proxy,
+            )?)),
+            Provider::Bing => Ok(Self::Bing(Bing::connect(&config.proxy)?)),
+        }
+    }
+
+    fn request(&mut self, text: &str, config: &Config, target: &str) -> Result<Translation> {
+        match self {
+            Self::Google(google) => google.request(text, &config.source, target),
+            Self::Bing(bing) => bing.request(text, &config.source, target),
+        }
+    }
+}
+
+pub(crate) fn translate_selection(
+    mode: &str,
+    selection: &str,
+    config: &Config,
+    translator: &mut Translator,
+) -> Result<String> {
+    if !matches!(mode, "translate" | "lookup") {
+        return Err("error.config".into());
+    }
+    let mut request = |text: &str, target: &str| translator.request(text, config, target);
     if mode == "lookup" {
-        lookup::lookup(&selection, &config, request)
+        lookup::lookup(selection, config, &mut request)
     } else {
-        translate::translate(&selection, &config, request).map(|result| result.text)
+        translate::translate(selection, config, &mut request).map(|result| result.text)
     }
 }
 
@@ -49,6 +84,9 @@ fn message(error: &Error, chinese: bool) -> String {
         Error::Key(key) => localized(key, chinese),
         Error::HttpStatus(status) => {
             localized("error.http", chinese).replace("{status}", &status.to_string())
+        }
+        Error::BingHttpStatus(status) => {
+            localized("error.bingHttp", chinese).replace("{status}", &status.to_string())
         }
     }
 }

@@ -1,5 +1,43 @@
 # Changelog
 
+## 1.4.0
+
+**简体中文**
+
+- fix: 移除逐词查询中的音标解析与显示，结果统一为“单词: 释义”。
+- perf: 删除为大写单词补查小写形式以获取音标的逻辑，避免额外请求 Google 翻译。
+- docs: 更新中英文 README，说明逐词查询仅显示释义。
+
+**English**
+
+- fix: Remove phonetic parsing and display from word lookup; results now show `word: meaning`.
+- perf: Remove the lowercase retry used to fetch pronunciations for capitalized words, avoiding extra Google Translate requests.
+- docs: Update the English and Chinese READMEs to describe the word-lookup output.
+
+## 1.3.8
+
+**简体中文**
+
+- ci: 跳过仅修改插件 manifest 的原生构建，避免发布收尾提交触发重复构建。
+
+**English**
+
+- ci: Skip native builds for commits that only update the plugin manifest, avoiding redundant builds during release finalization.
+
+## 1.3.7
+
+**简体中文**
+
+- ci: 为 Windows MSVC 构建启用可复现链接，确保相同提交的构建产物一致。
+- ci: 移除全平台汇总 artifact 和 `all.zip`，改为分别提供各平台程序及 SHA-256 校验文件。
+- ci: 添加脚本，核对发布包与生成它的 GitHub Actions 构建产物是否一致。
+
+**English**
+
+- ci: Enable reproducible linking for Windows MSVC builds to keep artifacts consistent across builds of the same commit.
+- ci: Remove the combined artifact and `all.zip`; provide each platform executable and its SHA-256 checksum separately.
+- ci: Add a script to verify release packages against the GitHub Actions artifacts used to build them.
+
 ## 1.3.6
 
 **简体中文**

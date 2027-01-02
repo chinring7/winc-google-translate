@@ -1,10 +1,27 @@
 use std::env;
 
 use reqwest::Url;
+use serde_json::Value;
 
 use crate::{Error, Result};
 
 pub const DEFAULT_SERVER_DOMAIN: &str = "https://translate.google.com";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Provider {
+    Google,
+    Bing,
+}
+
+impl Provider {
+    fn parse(value: &str) -> Result<Self> {
+        match value {
+            "google" => Ok(Self::Google),
+            "bing" => Ok(Self::Bing),
+            _ => Err(Error::Key("error.config")),
+        }
+    }
+}
 
 const GOOGLE_TRANSLATE_HOSTS: &[&str] = &[
     "translate.google.com",
@@ -49,7 +66,9 @@ pub fn normalize_server_domain(domain: &str) -> Result<String> {
     Ok(format!("https://{host}"))
 }
 
+#[derive(Clone)]
 pub struct Config {
+    pub provider: Provider,
     pub server_domain: String,
     pub source: String,
     pub first: String,
@@ -63,11 +82,38 @@ impl Config {
         let server_domain = env::var("TRANSLATE_SERVER_DOMAIN")
             .unwrap_or_else(|_| DEFAULT_SERVER_DOMAIN.to_owned());
         Ok(Self {
+            provider: Provider::parse(
+                &env::var("TRANSLATE_PROVIDER").unwrap_or_else(|_| "google".to_owned()),
+            )?,
             server_domain: normalize_server_domain(&server_domain)?,
             source: setting("TRANSLATE_SOURCE")?,
             first: setting("TRANSLATE_FIRST")?,
             second: setting("TRANSLATE_SECOND")?,
             proxy: env::var("TRANSLATE_PROXY").unwrap_or_default(),
+        })
+    }
+
+    pub fn from_settings(settings: &Value) -> Result<Self> {
+        let setting = |name| {
+            settings[name]
+                .as_str()
+                .map(str::to_owned)
+                .ok_or(Error::Key("error.config"))
+        };
+        let server_domain = settings["serverDomain"]
+            .as_str()
+            .unwrap_or(DEFAULT_SERVER_DOMAIN);
+        let provider = settings["provider"].as_str().unwrap_or("google");
+        Ok(Self {
+            provider: Provider::parse(provider)?,
+            server_domain: normalize_server_domain(server_domain)?,
+            source: setting("fromLang")?,
+            first: setting("firstLanguage")?,
+            second: setting("secondLanguage")?,
+            proxy: settings["httpProxy"]
+                .as_str()
+                .unwrap_or_default()
+                .to_owned(),
         })
     }
 }

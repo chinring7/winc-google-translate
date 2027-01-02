@@ -5,7 +5,7 @@
   "license": "MIT",
   "id": "chinring7.winc-google-translate",
   "name": "%plugin.name%",
-  "version": "1.3.6",
+  "version": "1.4.0",
   "winc": ">=0.4.0",
   "categories": ["tools"],
   "permissions": [
@@ -28,34 +28,34 @@
     "documents": ["*"],
     "binaries": {
       "macos-arm64": {
-        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.3.6/chinring7.winc-google-translate-1.3.6-macos-arm64.zip",
-        "sha256": "f76f04d17b050e1e616be90cc3a9fe5576449bc14e74c8493f548bcec80893d2",
-        "size": 2129847
+        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.4.0/chinring7.winc-google-translate-1.4.0-macos-arm64.zip",
+        "sha256": "83dd74fec80e3d5a247362ec0d89f076adc233c3dfa80bdd12038b54b78b6222",
+        "size": 2128698
       },
       "macos-x64": {
-        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.3.6/chinring7.winc-google-translate-1.3.6-macos-x64.zip",
-        "sha256": "2503aef3bb2bd56ada58c15aa9666c15b902278a7f0ff5500b0a624808a56dfd",
-        "size": 2182573
+        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.4.0/chinring7.winc-google-translate-1.4.0-macos-x64.zip",
+        "sha256": "79bea0172e98549d13b181394fd04d2859807026fcb66e5d21f3fc07458373a9",
+        "size": 2179374
       },
       "linux-arm64": {
-        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.3.6/chinring7.winc-google-translate-1.3.6-linux-arm64.zip",
-        "sha256": "2d46075989196737abf5cd27f16a580bf408098d5b420c55828ee61c6b1d2909",
-        "size": 2319309
+        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.4.0/chinring7.winc-google-translate-1.4.0-linux-arm64.zip",
+        "sha256": "016d9893d2f3ecd0b2b4811e846c148a1a462b63026d7f18898f7b36f421472d",
+        "size": 2318766
       },
       "linux-x64": {
-        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.3.6/chinring7.winc-google-translate-1.3.6-linux-x64.zip",
-        "sha256": "3c5baee43bb452baebe59c3d80217f918596cf6806b2ecbb3fe42786f8eacabd",
-        "size": 2302773
+        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.4.0/chinring7.winc-google-translate-1.4.0-linux-x64.zip",
+        "sha256": "5f2a84c67bc37cdab8cefcc9556482428072756bb6c2119e09e1d59b4cdfbfd0",
+        "size": 2300312
       },
       "windows-arm64": {
-        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.3.6/chinring7.winc-google-translate-1.3.6-windows-arm64.zip",
-        "sha256": "2cbb5e1f2c096a2bae4b3375670aa409fa8d301f054ca91aef0af7d8e64c2689",
-        "size": 1859201
+        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.4.0/chinring7.winc-google-translate-1.4.0-windows-arm64.zip",
+        "sha256": "59b38212e0eec74cc634c7bd57c21fec9784b7b0a2dbe18ef6f74ce462c492dd",
+        "size": 1858245
       },
       "windows-x64": {
-        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.3.6/chinring7.winc-google-translate-1.3.6-windows-x64.zip",
-        "sha256": "6c3f85d37bf89ea0634b9395781607ba1a27f54655a819cd6d8e2f6fb3cadf8c",
-        "size": 1924626
+        "url": "https://github.com/chinring7/winc-google-translate/releases/download/chinring7.winc-google-translate-v1.4.0/chinring7.winc-google-translate-1.4.0-windows-x64.zip",
+        "sha256": "3b3ae2b62ba3bb61177369f49a90bab53fc576f842cff5c46a122fc44db284e7",
+        "size": 1923269
       }
     }
   },
@@ -73,6 +73,7 @@
         "shell": false,
         "args": ["translate", "header"],
         "env": {
+          "TRANSLATE_PROVIDER": "${setting:provider}",
           "TRANSLATE_SOURCE": "${setting:fromLang}",
           "TRANSLATE_FIRST": "${setting:firstLanguage}",
           "TRANSLATE_SECOND": "${setting:secondLanguage}",
@@ -94,6 +95,7 @@
         "shell": false,
         "args": ["translate"],
         "env": {
+          "TRANSLATE_PROVIDER": "${setting:provider}",
           "TRANSLATE_SOURCE": "${setting:fromLang}",
           "TRANSLATE_FIRST": "${setting:firstLanguage}",
           "TRANSLATE_SECOND": "${setting:secondLanguage}",
@@ -115,6 +117,7 @@
         "shell": false,
         "args": ["translate"],
         "env": {
+          "TRANSLATE_PROVIDER": "${setting:provider}",
           "TRANSLATE_SOURCE": "${setting:fromLang}",
           "TRANSLATE_FIRST": "${setting:firstLanguage}",
           "TRANSLATE_SECOND": "${setting:secondLanguage}",
@@ -136,6 +139,7 @@
         "shell": false,
         "args": ["lookup", "header"],
         "env": {
+          "TRANSLATE_PROVIDER": "${setting:provider}",
           "TRANSLATE_SOURCE": "${setting:fromLang}",
           "TRANSLATE_FIRST": "${setting:firstLanguage}",
           "TRANSLATE_SECOND": "${setting:secondLanguage}",
@@ -210,6 +214,15 @@
       }
     ],
     "settings": [
+      {
+        "key": "provider",
+        "title": "%provider.title%",
+        "description": "%provider.description%",
+        "type": "choice",
+        "default": "google",
+        "options": ["google", "bing"],
+        "optionLabels": ["%provider.google%", "%provider.bing%"]
+      },
       {
         "key": "fromLang",
         "title": "%fromLang%",
@@ -923,6 +936,7 @@
         "id": "languages",
         "title": "%settings.title%",
         "fields": [
+          "provider",
           "fromLang",
           "firstLanguage",
           "secondLanguage",
