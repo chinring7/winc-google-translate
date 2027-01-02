@@ -5,13 +5,14 @@ use std::thread::JoinHandle;
 use serde_json::{Value, json};
 
 use winc_google_translate::Error;
-use winc_google_translate::config::{self, Config};
+use winc_google_translate::config::{self, Config, Provider};
 use winc_google_translate::google;
 use winc_google_translate::lookup::{self, lookup as look_up};
 use winc_google_translate::translate::{self, Translation};
 
 fn config() -> Config {
     Config {
+        provider: Provider::Google,
         server_domain: "https://translate.google.com".into(),
         source: "auto".into(),
         first: "zh-CN".into(),
@@ -96,6 +97,21 @@ fn accepts_only_supported_https_google_domains() {
             Error::Key("error.serverDomain")
         );
     }
+}
+
+#[test]
+fn reads_provider_from_winc_plugin_settings() {
+    let settings = json!({
+        "provider": "bing",
+        "fromLang": "auto",
+        "firstLanguage": "zh-CN",
+        "secondLanguage": "en",
+        "httpProxy": "",
+    });
+    let config = Config::from_settings(&settings).unwrap();
+    assert_eq!(config.provider, Provider::Bing);
+    assert_eq!(config.source, "auto");
+    assert_eq!(config.first, "zh-CN");
 }
 
 struct MockResponse {

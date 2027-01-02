@@ -73,6 +73,7 @@
         "shell": false,
         "args": ["translate", "header"],
         "env": {
+          "TRANSLATE_PROVIDER": "${setting:provider}",
           "TRANSLATE_SOURCE": "${setting:fromLang}",
           "TRANSLATE_FIRST": "${setting:firstLanguage}",
           "TRANSLATE_SECOND": "${setting:secondLanguage}",
@@ -94,6 +95,7 @@
         "shell": false,
         "args": ["translate"],
         "env": {
+          "TRANSLATE_PROVIDER": "${setting:provider}",
           "TRANSLATE_SOURCE": "${setting:fromLang}",
           "TRANSLATE_FIRST": "${setting:firstLanguage}",
           "TRANSLATE_SECOND": "${setting:secondLanguage}",
@@ -115,6 +117,7 @@
         "shell": false,
         "args": ["translate"],
         "env": {
+          "TRANSLATE_PROVIDER": "${setting:provider}",
           "TRANSLATE_SOURCE": "${setting:fromLang}",
           "TRANSLATE_FIRST": "${setting:firstLanguage}",
           "TRANSLATE_SECOND": "${setting:secondLanguage}",
@@ -136,6 +139,7 @@
         "shell": false,
         "args": ["lookup", "header"],
         "env": {
+          "TRANSLATE_PROVIDER": "${setting:provider}",
           "TRANSLATE_SOURCE": "${setting:fromLang}",
           "TRANSLATE_FIRST": "${setting:firstLanguage}",
           "TRANSLATE_SECOND": "${setting:secondLanguage}",
@@ -210,6 +214,15 @@
       }
     ],
     "settings": [
+      {
+        "key": "provider",
+        "title": "%provider.title%",
+        "description": "%provider.description%",
+        "type": "choice",
+        "default": "google",
+        "options": ["google", "bing"],
+        "optionLabels": ["%provider.google%", "%provider.bing%"]
+      },
       {
         "key": "fromLang",
         "title": "%fromLang%",
@@ -923,6 +936,7 @@
         "id": "languages",
         "title": "%settings.title%",
         "fields": [
+          "provider",
           "fromLang",
           "firstLanguage",
           "secondLanguage",
