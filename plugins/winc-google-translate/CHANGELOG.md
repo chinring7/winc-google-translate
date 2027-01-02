@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.5.0
+
+**简体中文**
+
+- feat: 新增 Bing 翻译服务，可在设置中选择 Google 或 Bing，默认仍使用 Google。
+- feat: 添加 Bing 请求错误提示，并在单次命令运行中复用有效会话、过期后自动重新获取。
+- fix: 翻译和逐词查询继续使用原有 popup 卡片显示，不新增结果页面。
+- docs: 更新中英文 README 和设置说明，注明 Bing 的适用场景及 Google 域名设置不影响 Bing。
+
+**English**
+
+- feat: Add Bing as a configurable translation provider; Google remains the default.
+- feat: Add Bing request error messages and reuse its session during a command, refreshing it when expired.
+- fix: Keep translation and word lookup results in the existing popup card without adding a result page.
+- docs: Update the English and Chinese READMEs and settings descriptions with Bing usage guidance and clarify that the Google domain setting does not affect Bing.
+
 ## 1.4.0
 
 **简体中文**
